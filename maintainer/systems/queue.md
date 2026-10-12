@@ -20,7 +20,7 @@ CF headers + **hashed** IP only. Customers stay anonymous.
 
 ## Storage
 
-Live state lives in the **Durable Object** (not D1). D1 binding exists for future history — not required for MVP queue ops.
+Live state lives in the **Durable Object**. There is **no D1 and no external database** — D1 was dropped by decision, so the Durable Object is the only store for the live queue.
 
 ## Env
 

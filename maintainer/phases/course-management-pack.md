@@ -1,6 +1,6 @@
 # Phase: Course Management Pack (submission)
 
-**Status:** Draft ready — `docs/course/management-pack.md` (lecturer template shape; paste into Google Doc)  
+**Status:** Submission-ready — [`../../docs/course/submit/management-pack.md`](../../docs/course/submit/management-pack.md) (lecturer 7-section shape; convert to PDF and hand in)  
 **Deadline context:** Tracker end date **31/10/26**  
 **Lecturer materials:** `maintainer/temp/Software Project Management/` (template + sample + tracker; gitignored)
 
@@ -24,11 +24,12 @@ Fill the lecturer **Management Pack** for QueueLess — not more product feature
 
 | Item | State |
 |------|-------|
-| Pack document | Written: [`../../docs/course/management-pack.md`](../../docs/course/management-pack.md) |
-| Format | 7 lecturer sections + honest evidence; paste into Google Doc |
+| Pack document | Submission-ready: [`../../docs/course/submit/management-pack.md`](../../docs/course/submit/management-pack.md) |
+| Format | 7 lecturer sections + honest evidence; convert to PDF for hand-in |
 | Team model | **Solo** — tracker row: Farah Abdisamad · QueueLess |
-| Lecturer tracker | Deployment + Operations In Progress (~83%) |
-| Submit | User pastes/submits before 31/10/26 |
+| Lecturer tracker | Deployment + Operations In Progress (83% on the tracker formula) |
+| Submit | Convert to PDF and hand in before 31/10/26 |
+| Extra artefacts | [`submit/idea-studio-entry.md`](../../docs/course/submit/idea-studio-entry.md) · [`submit/tracker-note.md`](../../docs/course/submit/tracker-note.md) · [`submit/weekly-status-log.md`](../../docs/course/submit/weekly-status-log.md) |
 
 ## Align with live product (already built)
 
@@ -43,7 +44,7 @@ Fill the lecturer **Management Pack** for QueueLess — not more product feature
 
 ## Working style
 
-- Fill **one document** (`docs/course/management-pack.md`) → user pastes into Google Doc.
+- Fill the **submit copy** (`docs/course/submit/management-pack.md`) → convert to PDF → hand in. The working-notes file (`docs/course/management-pack.md`) stays as the phase record.
 - Keep numbers honest — no fake metrics.
 - Product code changes only if pack needs a missing evidence artifact (e.g. test summary).
 

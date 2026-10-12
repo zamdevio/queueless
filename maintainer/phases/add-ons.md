@@ -1,6 +1,6 @@
 # Phase: Product add-ons (post-MVP)
 
-**Status:** Planned — next product slice after current polish  
+**Status:** Shipped — slices A, B, and C are live (receipts in [`../shipped/README.md`](../shipped/README.md))  
 **Goal:** Richer tickets + privacy-aware lists + small demo wins. No new backend surface unless noted.
 
 ---

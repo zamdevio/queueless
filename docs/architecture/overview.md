@@ -42,4 +42,5 @@ No D1, R2, KV, or external database setup.
 ## Still open
 
 - Full accounts / multi-role RBAC (**skipped for course MVP**)
-- Join abuse rate-limit (operator login is limited; public join is not)
+
+**Closed since the first draft:** the public join rate limit is now implemented (`RateLimitDO`, 5/min/IP/queue) alongside the login limit (10/min/IP); D1 is removed from the plan entirely.

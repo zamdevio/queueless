@@ -13,7 +13,7 @@
 | Priority | Vertical | Notes |
 |----------|----------|-------|
 | 1 | Add-ons slices | [`add-ons.md`](./add-ons.md) — **A + B + C shipped** |
-| 2 | Course pack | Draft ready: [`../../docs/course/management-pack.md`](../../docs/course/management-pack.md) — user pastes into Google Doc |
+| 2 | Course pack | Submission-ready: [`../../docs/course/submit/management-pack.md`](../../docs/course/submit/management-pack.md) — convert to PDF and hand in before 31/10/26 |
 | 3 | Deploy polish | **Done in repo** — worker `/` hides ALLOWED_ORIGINS; ENV=production; LICENSE MIT + README badges |
 
 ## Queued — do not start

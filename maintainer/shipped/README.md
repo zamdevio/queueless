@@ -18,3 +18,4 @@
 | 2026-10-07 | **Slice B** — operator "Mark served" (clears nowServing + service sample, works empty or with waiting); DO tests |
 | 2026-10-07 | **Slice C** — board names privacy default off + operator toggle · join toast ETA · Guide rate-limits |
 | 2026-10-07 | Student waiting list follows board names gate · SSE reconnect fix · Management Pack draft (lecturer template) |
+| 2026-10-12 | **Submission pack** — `docs/course/submit/` (Management Pack, Idea Studio entry, tracker note, weekly status log) · honest delivery note on the compressed build week · stale doc lines (D1/roles/join limit) corrected · production smoke check passed |

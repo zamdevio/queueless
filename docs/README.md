@@ -4,7 +4,7 @@ Public / product documentation.
 
 | Area | Path |
 |------|------|
-| Course | [`course/`](./course/) — Assignment 1 idea proposal · [Management Pack](./course/management-pack.md) |
+| Course | [`course/`](./course/) — [Management Pack notes](./course/management-pack.md) · Assignment 1 idea proposal · [`course/submit/`](./course/submit/) — submission-ready pack, Idea Studio entry, tracker note |
 | Product | [`product/`](./product/) — purpose, scope, policies |
 | Architecture | [`architecture/`](./architecture/) — intended design |
 
