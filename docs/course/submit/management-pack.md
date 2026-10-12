@@ -116,6 +116,10 @@ Status vocabulary from the lecturer template: New, Backlog, Development, QA, Don
 | Milestone 8: Weekly reporting to closure | 2026-10-13 → 2026-10-26 | Genuine weekly status dashboards on elapsed course weeks — monitoring and control only, no new scope. | In Progress |
 | Project Closure + final submission | 31/10/26 | Final pack submitted and formally accepted, retrospective, handover (repo + live URLs + docs). | Planned |
 
+![QueueLess delivery roadmap](assets/roadmap.png)
+
+*Figure 1 — Delivery roadmap. The build week is compressed into 2026-10-04 → 2026-10-07; weekly reporting then runs on real elapsed weeks through the 31/10/26 closure. Regenerate with `python3 scripts/generate-roadmap.py`.*
+
 **Budget / cost:** zero cash. Hosting is the Cloudflare free tier (Workers, Pages, Durable Objects). One secret (`OPERATOR_PIN`). No paid APIs.
 
 ### Delivery note — schedule vs elapsed time
