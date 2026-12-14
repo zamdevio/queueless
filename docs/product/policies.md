@@ -1,12 +1,12 @@
 # Policies & limits
 
-| Rule | Limit | Breach |
-|------|-------|--------|
-| Login failures | 10 / 60s / IP | 429 |
-| Join attempts | 5 / 60s / IP / queue | 429 |
-| Active ticket per device | 1 per deviceId | 409 |
-| Queue capacity | maxWaiting (default 50) | 409 |
-| Operator mutations | PIN session | 401 |
+| Rule                     | Limit                   | Breach |
+| ------------------------ | ----------------------- | ------ |
+| Login failures           | 10 / 60s / IP           | 429    |
+| Join attempts            | 5 / 60s / IP / queue    | 429    |
+| Active ticket per device | 1 per deviceId          | 409    |
+| Queue capacity           | maxWaiting (default 50) | 409    |
+| Operator mutations       | PIN session             | 401    |
 
 ## Device id
 

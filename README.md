@@ -3,103 +3,79 @@
 
   <h1>QueueLess</h1>
 
-  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-  [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-  [![pnpm](https://img.shields.io/badge/pnpm-package%20manager-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
-  [![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20Pages-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![pnpm](https://img.shields.io/badge/pnpm-package%20manager-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
+[![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20Pages-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 
-  <p><strong>Digital queues for campus services, clinics, and small businesses.</strong></p>
+  <p><strong>Walk-in queue for government and public service counters (Malaysia demo).</strong></p>
   <p>
-    Customers join from a phone, watch their position, and get called when it is their turn.
-    Staff run a PIN-protected operator dashboard with capacity limits, rolling ETA stats, and history export.
-  </p>
-  <p>
-    <a href="https://thequeueless.pages.dev">Live app</a> ·
-    <a href="https://github.com/zamdevio/queueless">GitHub</a> ·
-    <a href="https://thequeueless.pages.dev/docs/guide">Guide</a> ·
-    <a href="https://thequeueless.pages.dev/docs/development">Deploy</a>
+    Citizens take a ticket from their phone, follow position and ETA, and get called to a counter.
+    Staff manage multiple service types and counters from a branch PIN dashboard. A public board shows now serving per counter.
   </p>
 </div>
 
 ---
 
-QueueLess is a lightweight queue system on **Cloudflare Workers + Durable Objects** — no D1, no external database. Deploy with a free Cloudflare account (Workers + Pages + one secret).
+## Monorepo layout
 
-| Surface | URL | Role |
-|---------|-----|------|
-| **App** | [thequeueless.pages.dev](https://thequeueless.pages.dev) | SPA (customer, operator, board, docs) |
-| **API** | [queueless.zamdevio.workers.dev](https://queueless.zamdevio.workers.dev) | Hono worker + Durable Objects |
-| **Source** | [github.com/zamdevio/queueless](https://github.com/zamdevio/queueless) | Monorepo |
+```text
+apps/web/              @queueless/web — Vite + React SPA
+apps/worker/           @queueless/worker — Hono API + QueueDO / RateLimitDO
+packages/shared/       Branch demo config, ticket formatting
+docs/                  PRD, acceptance criteria, testing evidence, screenshots, architecture
+maintainer/            Phases, scripts (check, policies, screenshots), control plane
+```
 
-## Quick start
+## Quick start (local)
 
 ```bash
 pnpm install
-pnpm typecheck && pnpm build && pnpm test
+cp apps/worker/.dev.vars.example apps/worker/.dev.vars   # OPERATOR_PIN=demo
+
+# terminal 1
+pnpm worker:dev
+
+# terminal 2
+pnpm web:dev
 ```
 
-| Command | What |
-|---------|------|
-| `pnpm web:dev` | SPA on http://localhost:5173 |
-| `pnpm worker:dev` | API on http://localhost:8787 |
-| `pnpm worker:deploy` | Deploy Worker + Durable Objects |
-| `pnpm web:deploy` | Build + deploy Pages |
-| `pnpm test:policies` | Run worker policy tests (see scripts/) |
+| URL | Role |
+|-----|------|
+| http://localhost:5173/citizen/district-demo | Citizen ticket |
+| http://localhost:5173/operator/district-demo | Staff dashboard (PIN: value in `.dev.vars`) |
+| http://localhost:5173/board/district-demo | Public counter display |
 
-## Configuration (one place per app)
+Set `VITE_API_URL=http://localhost:8787` in `apps/web/.env` if the API is not on the default.
 
-| App | File | Keys |
-|-----|------|------|
-| Web | `apps/web/.env` / `.env.production` | `VITE_API_URL` (local default `http://localhost:8787`) |
-| Worker | `apps/worker/wrangler.jsonc` | `ALLOWED_ORIGINS`, `ENVIRONMENT` |
-| Secrets | `.dev.vars` / `wrangler secret put` | `OPERATOR_PIN`, optional `SESSION_SECRET` |
+## Health gate
 
-**Operator PIN (prod):** `cd apps/worker && wrangler secret put OPERATOR_PIN`
+```bash
+pnpm check   # typecheck → biome → build → vitest → knip → madge → policy smoke
+```
 
-## Product
+## Cloudflare (do not redeploy production from this branch without review)
 
-| | |
-|--|--|
-| **Customer** | Optional display name, live position, ETA, call dialog; ticket restored after reload (device UUID) |
-| **Operator** | PIN sign-in, call next / skip / remove / reset, capacity, rolling stats, CSV/JSON/Markdown export, copy board link |
-| **Board** | `/board/:queueId` live monitor |
-| **Policies** | Login 10 fails/min/IP · join 5/min/IP/queue · one ticket per device · capacity — see docs/product/policies.md |
+| App | Deploy |
+|-----|--------|
+| Worker | `pnpm worker:deploy` (requires secrets; not run in course PR) |
+| Pages | `pnpm web:deploy` (skipped for this prototype PR) |
 
-Default queue id: `main`. Routes: `/student/{id}` · `/operator/{id}` · `/board/{id}` · `/docs/{page}`.
+Configuration: `apps/worker/wrangler.jsonc` (`ALLOWED_ORIGINS`), secrets via `wrangler secret put OPERATOR_PIN`. Optional per-branch PIN map: `BRANCH_OPERATOR_PINS` JSON in vars (see `.dev.vars.example`).
+
+## Demo branch
+
+- **Branch id:** `district-demo` — generic *District Service Centre* (no real agency names).
+- **Service types:** A licence, B payments, C enquiries → tickets like `A012`.
+- **Counters:** four desks mapped to service types; call next / recall / served / no-show per counter.
+
+## Docs
+
+- [PRD](./docs/prd.md) · [Acceptance criteria](./docs/acceptance-criteria.md) · [Testing evidence](./docs/testing.md) · [Limitations](./docs/limitations-and-next-steps.md) · [Architecture](./docs/architecture/overview.md)
+
+Legacy route `/student/:id` redirects in the router to the citizen view for old bookmarks.
 
 ## Stack
 
-- **Web:** React + Vite SPA, PWA, SVG icons
-- **API:** Cloudflare Workers + Hono
-- **Live queue:** Durable Object per `queueId` (`QueueDO`)
-- **Rate limit:** `RateLimitDO` (login + join, per-IP, DO storage)
-- **Updates:** SSE
-- **Auth:** Operator PIN → signed session (Bearer + cookie)
-- **Database:** None — state in Durable Objects
-
-## Deploy (free Cloudflare — simple resources)
-
-1. Clone this repo, `pnpm install`
-2. `cd apps/worker && wrangler secret put OPERATOR_PIN`
-3. `pnpm worker:deploy`
-4. Set `VITE_API_URL` in `apps/web/.env.production` → `pnpm web:deploy`
-5. Add Pages domain to `ALLOWED_ORIGINS` in `apps/worker/wrangler.jsonc`, redeploy worker
-
-## Policy tests
-
-```bash
-BASE_URL=https://queueless.zamdevio.workers.dev pnpm test:policies
-```
-
-## Layout
-
-```text
-apps/web/       React SPA + PWA (customer, operator, board, docs)
-apps/worker/    Hono API + QueueDO + RateLimitDO
-docs/           Course, product, architecture, policies
-maintainer/     Focus, systems, agents, shipped
-scripts/        Policy/rule test harness
-```
-
-Agents: AGENT.md · Focus: maintainer/phases/focus.md
+Cloudflare Workers, Durable Objects (no D1), SSE, React, Vitest, Biome, Knip, Madge.

@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import { useTheme } from "../lib/theme";
 import { usePwa } from "../lib/pwa";
+import { useTheme } from "../lib/theme";
 import {
-  IconHome,
-  IconUser,
-  IconBriefcase,
   IconBook,
-  IconGear,
-  IconInfo,
-  IconDownload,
+  IconBriefcase,
   IconCheck,
-  IconSun,
+  IconDownload,
+  IconGear,
+  IconHome,
+  IconInfo,
+  IconMenu,
   IconMoon,
   IconPanelLeftClose,
   IconPanelLeftOpen,
-  IconMenu,
-  IconX,
   IconQueue,
+  IconSun,
+  IconUser,
+  IconX,
 } from "./Icons";
 
-type NavView = "landing" | "student" | "operator" | "docs" | "board";
+type NavView = "landing" | "citizen" | "operator" | "docs" | "board";
 type DocsPage = "guide" | "development" | "about";
 
 interface SidebarProps {
@@ -140,9 +140,7 @@ export function Sidebar({
         >
           <IconDownload size={16} />
           {!iconsOnly && (
-            <span className="nav-label">
-              {canInstall ? "Install app" : "Install unavailable"}
-            </span>
+            <span className="nav-label">{canInstall ? "Install app" : "Install unavailable"}</span>
           )}
         </button>
       )}
@@ -180,11 +178,11 @@ export function Sidebar({
         </div>
 
         <button
-          className={`nav-item ${currentView === "student" ? "active" : ""} ${
+          className={`nav-item ${currentView === "citizen" ? "active" : ""} ${
             iconsOnly ? "nav-item-compact" : ""
           }`}
-          onClick={() => go("student")}
-          title="Customer view"
+          onClick={() => go("citizen")}
+          title="Citizen ticket view"
         >
           <IconUser size={16} />
           {!iconsOnly && <span className="nav-label">Customer</span>}

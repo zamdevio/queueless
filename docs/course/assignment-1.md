@@ -12,11 +12,11 @@ QueueLess is a focused, demoable digital queue system for real waiting-line pain
 
 ## Target users
 
-| Role | Who | Need |
-|------|-----|------|
-| Customer / visitor | People waiting at a counter, clinic desk, campus service, café pickup, etc. | Join once, know position and wait, leave the physical line until called |
-| Operator / staff | Person calling numbers at the service point | See the live queue, call next, skip/remove, keep flow moving |
-| (Later) Business admin | Owner configuring queues | Stretch — not MVP |
+| Role                   | Who                                                                         | Need                                                                    |
+| ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Customer / visitor     | People waiting at a counter, clinic desk, campus service, café pickup, etc. | Join once, know position and wait, leave the physical line until called |
+| Operator / staff       | Person calling numbers at the service point                                 | See the live queue, call next, skip/remove, keep flow moving            |
+| (Later) Business admin | Owner configuring queues                                                    | Stretch — not MVP                                                       |
 
 ---
 
@@ -52,12 +52,12 @@ Explicitly **out of MVP:** multi-location orgs, heavy analytics, push notificati
 
 ## Feasibility
 
-| Factor | Assessment |
-|--------|------------|
-| Team size / period | One vertical (join + call-next) is buildable early; polish and realtime can iterate |
-| Tech familiarity | React SPA + HTTP API is standard; Cloudflare Workers keep hosting simple |
-| Risk | Concurrent join/serve needs careful shared-state design (Durable Objects + D1 + SSE) |
-| Dependencies | No paid SaaS required for a free-tier Cloudflare path later |
+| Factor             | Assessment                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| Team size / period | One vertical (join + call-next) is buildable early; polish and realtime can iterate  |
+| Tech familiarity   | React SPA + HTTP API is standard; Cloudflare Workers keep hosting simple             |
+| Risk               | Concurrent join/serve needs careful shared-state design (Durable Objects + D1 + SSE) |
+| Dependencies       | No paid SaaS required for a free-tier Cloudflare path later                          |
 
 ---
 

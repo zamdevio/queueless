@@ -53,7 +53,7 @@ export class RateLimitDO extends DurableObject {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const now = Date.now();
     const storageKey = this.storageKey(ip, key);
-    const max = key && key.startsWith("join:") ? MAX_JOIN_ATTEMPTS : MAX_LOGIN_ATTEMPTS;
+    const max = key?.startsWith("join:") ? MAX_JOIN_ATTEMPTS : MAX_LOGIN_ATTEMPTS;
 
     if (request.method === "GET" && (path === "/check" || path.endsWith("/check"))) {
       const hits = this.prune(await this.readHits(storageKey), now);

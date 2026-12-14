@@ -39,12 +39,20 @@ export function SelectMenu({ value, options, onChange, ariaLabel }: SelectMenuPr
         aria-label={ariaLabel}
       >
         <span>{value} per page</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
       {open && (
-        <ul className="select-menu-list" role="listbox">
+        <ul className="select-menu-list">
           {options.map((n) => (
             <li key={n}>
               <button

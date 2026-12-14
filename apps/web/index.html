@@ -41,7 +41,7 @@
 
     <!-- Early theme hydration to avoid light/dark flash -->
     <script>
-      (function () {
+      (() => {
         try {
           var stored = localStorage.getItem("queueless-theme");
           var dark =
@@ -50,7 +50,7 @@
           var root = document.documentElement;
           root.setAttribute("data-theme", dark ? "dark" : "light");
           root.style.colorScheme = dark ? "dark" : "light";
-        } catch (e) {
+        } catch (_e) {
           // ignore
         }
       })();

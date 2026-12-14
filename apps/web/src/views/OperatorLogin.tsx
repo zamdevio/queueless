@@ -2,8 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../lib/auth";
 
-/** PIN login card — shown when the operator wants real backend control. */
-export function OperatorLogin() {
+export function OperatorLogin({ branchId }: { branchId: string }) {
   const { login } = useAuth();
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,8 +12,8 @@ export function OperatorLogin() {
     if (!pin.trim()) return;
     setBusy(true);
     try {
-      await login(pin.trim());
-      toast.success("Signed in as operator");
+      await login(pin.trim(), branchId);
+      toast.success("Signed in as counter staff");
       setPin("");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Login failed.";
@@ -26,14 +25,16 @@ export function OperatorLogin() {
 
   return (
     <div className="join-panel operator-login">
-      <h2>Operator sign in</h2>
-      <p className="join-hint">Enter the operator PIN for this deployment.</p>
+      <h2>Staff sign in</h2>
+      <p className="join-hint">
+        Enter the operator PIN for branch <strong>{branchId}</strong>.
+      </p>
       <form onSubmit={onSubmit} className="login-form">
         <input
           type="password"
           inputMode="numeric"
           autoComplete="current-password"
-          placeholder="PIN"
+          placeholder="Branch PIN"
           value={pin}
           onChange={(e) => setPin(e.target.value)}
           disabled={busy}

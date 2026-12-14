@@ -1,31 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ErrorState } from "../components/ErrorState";
+import { Pagination } from "../components/Pagination";
 import {
-  callNext,
-  skipTicket,
-  removeTicket,
-  resetQueue,
-  getBoard,
-  updateQueueSettings,
-  subscribeToQueue,
   applyEvent,
-  exportQueueHistory,
+  type Board,
+  callNext,
+  counterServingTicket,
   downloadExport,
-  markServed,
   errMessage,
   errRetryable,
-  isUnauthorized,
+  exportQueueHistory,
   formatClockTime,
-  type Board,
-  type Ticket,
+  getBoard,
+  isUnauthorized,
+  markNoShow,
+  markServed,
   type QueueEvent,
+  recallCounter,
+  removeTicket,
+  resetQueue,
+  skipTicket,
+  subscribeToQueue,
+  type Ticket,
+  ticketLabel,
+  updateQueueSettings,
 } from "../lib/api";
-import { ErrorState } from "../components/ErrorState";
-import { ConfirmDialog } from "../components/ConfirmDialog";
-import { Pagination } from "../components/Pagination";
 import { useAuth } from "../lib/auth";
 import { OperatorDemoView } from "./OperatorDemoView";
 import { OperatorLogin } from "./OperatorLogin";
-import { toast } from "sonner";
 
 type ConfirmKind = "reset" | "skip" | "remove";
 
@@ -36,7 +40,7 @@ interface ConfirmState {
 }
 
 export function OperatorView({ queueId }: { queueId: string }) {
-  const { isOperator, loading: authLoading, logout, resetSession } = useAuth();
+  const { isOperator, loading: authLoading, logout, resetSession, checkBranch } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
@@ -56,7 +60,7 @@ export function OperatorView({ queueId }: { queueId: string }) {
       }
       return false;
     },
-    [resetSession]
+    [resetSession],
   );
 
   const load = useCallback(async () => {
@@ -80,6 +84,10 @@ export function OperatorView({ queueId }: { queueId: string }) {
       setLoading(false);
     }
   }, [queueId, handleAuthFailure]);
+
+  useEffect(() => {
+    void checkBranch(queueId);
+  }, [queueId, checkBranch]);
 
   useEffect(() => {
     let disposed = false;
@@ -113,13 +121,14 @@ export function OperatorView({ queueId }: { queueId: string }) {
     toast.error(errMessage(err, "Action failed."));
   }
 
-  async function handleCallNext() {
+  async function handleCallNext(counterId: string) {
     if (busy) return;
     setBusy(true);
     try {
-      const called = await callNext(queueId);
-      if (called) toast.success(`Called ticket #${called.number}`);
-      else toast.info("No one waiting to call.");
+      const called = await callNext(queueId, counterId);
+      if (called)
+        toast.success(`Called ${ticketLabel(called)} at ${called.counterLabel ?? counterId}`);
+      else toast.info("No one waiting for this counter's service.");
     } catch (err) {
       reportError(err);
     } finally {
@@ -127,13 +136,38 @@ export function OperatorView({ queueId }: { queueId: string }) {
     }
   }
 
-  /** Operator marks the current now-serving ticket done (queue may be empty after). */
-  async function handleMarkServed() {
-    if (busy || !currentCalled) return;
+  async function handleRecall(counterId: string) {
+    if (busy) return;
     setBusy(true);
     try {
-      await markServed(queueId, currentCalled.id);
-      toast.success(`Ticket #${currentCalled.number} marked served`);
+      await recallCounter(queueId, counterId);
+      toast.success("Ticket re-announced on display");
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMarkServed(ticket: Ticket) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await markServed(queueId, ticket.id);
+      toast.success(`${ticketLabel(ticket)} marked served`);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleNoShow(ticket: Ticket) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await markNoShow(queueId, ticket.id);
+      toast.success(`${ticketLabel(ticket)} marked no-show`);
     } catch (err) {
       reportError(err);
     } finally {
@@ -151,7 +185,7 @@ export function OperatorView({ queueId }: { queueId: string }) {
     const waitingCount = board?.waitingCount ?? 0;
     if (max < waitingCount) {
       toast.error(
-        `Cannot set max to ${max} — ${waitingCount} customers are already in line. Serve or remove some first, or Reset queue to start fresh.`
+        `Cannot set max to ${max} — ${waitingCount} customers are already in line. Serve or remove some first, or Reset queue to start fresh.`,
       );
       return;
     }
@@ -161,7 +195,7 @@ export function OperatorView({ queueId }: { queueId: string }) {
       toast.success(
         showNamesOnBoard
           ? `Queue limit set to ${max} · names visible on board`
-          : `Queue limit set to ${max} · board shows numbers only`
+          : `Queue limit set to ${max} · board shows numbers only`,
       );
     } catch (err) {
       reportError(err);
@@ -213,10 +247,8 @@ export function OperatorView({ queueId }: { queueId: string }) {
 
   if (authLoading) return <div className="loading">Checking operator session…</div>;
   if (!isOperator) {
-    if (showLogin) return <OperatorLogin />;
-    return (
-      <OperatorDemoView queueId={queueId} onSignIn={() => setShowLogin(true)} />
-    );
+    if (showLogin) return <OperatorLogin branchId={queueId} />;
+    return <OperatorDemoView queueId={queueId} onSignIn={() => setShowLogin(true)} />;
   }
   if (loading && !board) return <div className="loading">Loading queue {queueId}…</div>;
   if (error && !board) {
@@ -233,10 +265,7 @@ export function OperatorView({ queueId }: { queueId: string }) {
   const tickets = board?.tickets ?? [];
   const waitingTickets = tickets.filter((t) => t.state === "waiting");
   const historyTickets = tickets.filter((t) => t.state !== "waiting");
-  const nowServing = board?.nowServing ?? null;
-  /** The ticket currently on the counter — target of "Mark served". */
-  const currentCalled =
-    tickets.find((t) => t.number === nowServing && t.state === "called") ?? null;
+  const counters = board?.counters ?? [];
   const maxWaiting = board?.settings?.maxWaiting ?? 50;
   const waitingCount = board?.waitingCount ?? waitingTickets.length;
   const stats = board?.stats;
@@ -258,8 +287,8 @@ export function OperatorView({ queueId }: { queueId: string }) {
     <div className="operator-view">
       <div className="view-header">
         <div>
-          <h1>Operator · {queueId}</h1>
-          <p className="view-subtitle">Live queue control</p>
+          <h1>{board?.branchName ?? "District Service Centre"}</h1>
+          <p className="view-subtitle">Operator · branch {queueId}</p>
         </div>
       </div>
 
@@ -274,37 +303,81 @@ export function OperatorView({ queueId }: { queueId: string }) {
 
       <div className="ops-grid">
         <div className="ops-primary">
-          <div className="ops-hero">
-            <div className="ops-hero-main">
-              <span className="ops-hero-label">Now serving</span>
-              <span className="ops-hero-number">{nowServing ?? "—"}</span>
-            </div>
-            <div className="ops-hero-actions">
+          <div className="ops-counters">
+            <div className="ops-counters-head">
+              <h2>Counters</h2>
               <button
-                className="btn-primary ops-hero-btn"
-                onClick={handleCallNext}
-                disabled={waitingTickets.length === 0 || busy}
-              >
-                {busy ? "Working…" : `Call next (${waitingCount})`}
-              </button>
-              {currentCalled && (
-                <button
-                  className="btn-secondary ops-hero-btn"
-                  onClick={handleMarkServed}
-                  disabled={busy}
-                >
-                  Mark served #{currentCalled.number}
-                </button>
-              )}
-              <button
-                className="btn-secondary ops-hero-btn"
+                className="btn-secondary"
+                type="button"
                 onClick={() => {
                   if (!busy) setConfirm({ kind: "reset" });
                 }}
                 disabled={busy}
               >
-                Reset queue
+                Reset branch day
               </button>
+            </div>
+            <div className="ops-counters-grid">
+              {counters.map((c) => {
+                const serving = board ? counterServingTicket(board, c.id) : null;
+                const serviceName =
+                  board?.serviceTypes?.find((s) => s.id === c.serviceTypeId)?.name ?? "";
+                const waitingForService = waitingTickets.filter(
+                  (t) => t.serviceTypeId === c.serviceTypeId,
+                ).length;
+                return (
+                  <div className="ops-counter-card" key={c.id}>
+                    <div className="ops-counter-title">
+                      <strong>{c.label}</strong>
+                      <span>{serviceName}</span>
+                    </div>
+                    <div className="ops-counter-now">
+                      Now serving{" "}
+                      <span className="ops-hero-number">
+                        {serving && serving.state === "called" ? ticketLabel(serving) : "—"}
+                      </span>
+                    </div>
+                    <div className="ops-counter-actions">
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={busy || waitingForService === 0}
+                        onClick={() => handleCallNext(c.id)}
+                      >
+                        Call next ({waitingForService})
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={busy || !serving}
+                        onClick={() => handleRecall(c.id)}
+                      >
+                        Recall
+                      </button>
+                      {serving && serving.state === "called" && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            disabled={busy}
+                            onClick={() => handleMarkServed(serving)}
+                          >
+                            Served
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            disabled={busy}
+                            onClick={() => handleNoShow(serving)}
+                          >
+                            No-show
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -327,12 +400,14 @@ export function OperatorView({ queueId }: { queueId: string }) {
                     <li key={t.id}>
                       <div className="ticket-row">
                         <span className="ticket-num">
-                          #{t.number}
+                          {ticketLabel(t)}
                           {t.name ? ` · ${t.name}` : ""}
                         </span>
                         <span className="ticket-meta">
                           {[
-                            formatClockTime(t.createdAt) ? `joined ${formatClockTime(t.createdAt)}` : null,
+                            formatClockTime(t.createdAt)
+                              ? `joined ${formatClockTime(t.createdAt)}`
+                              : null,
                             t.meta?.country,
                             t.meta?.city,
                             t.meta?.language,
@@ -393,7 +468,9 @@ export function OperatorView({ queueId }: { queueId: string }) {
                         </span>
                         <span className="ticket-meta">
                           {[
-                            formatClockTime(t.createdAt) ? `joined ${formatClockTime(t.createdAt)}` : null,
+                            formatClockTime(t.createdAt)
+                              ? `joined ${formatClockTime(t.createdAt)}`
+                              : null,
                             t.calledAt ? `called ${formatClockTime(t.calledAt)}` : null,
                             t.meta?.country,
                           ]
@@ -419,7 +496,7 @@ export function OperatorView({ queueId }: { queueId: string }) {
                 const url = `${window.location.origin}/board/${queueId}`;
                 navigator.clipboard.writeText(url).then(
                   () => toast.success("Board link copied"),
-                  () => toast.error("Could not copy link")
+                  () => toast.error("Could not copy link"),
                 );
               }}
             >
@@ -434,9 +511,7 @@ export function OperatorView({ queueId }: { queueId: string }) {
             <div className="stat-card">
               <div className="stat-content">
                 <div className="stat-value">
-                  {stats?.avgServiceMs != null
-                    ? `${Math.round(stats.avgServiceMs / 1000)}s`
-                    : "—"}
+                  {stats?.avgServiceMs != null ? `${Math.round(stats.avgServiceMs / 1000)}s` : "—"}
                 </div>
                 <div className="stat-label">Avg service</div>
               </div>
@@ -503,10 +578,18 @@ export function OperatorView({ queueId }: { queueId: string }) {
                 <button type="button" className="btn-secondary" onClick={() => handleExport("csv")}>
                   CSV
                 </button>
-                <button type="button" className="btn-secondary" onClick={() => handleExport("json")}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handleExport("json")}
+                >
                   JSON
                 </button>
-                <button type="button" className="btn-secondary" onClick={() => handleExport("markdown")}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handleExport("markdown")}
+                >
                   MD
                 </button>
               </div>

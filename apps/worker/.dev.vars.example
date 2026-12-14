@@ -1,6 +1,11 @@
 # Local secrets — copy to .dev.vars and fill (do not commit .dev.vars)
 # Production: wrangler secret put OPERATOR_PIN   (from apps/worker)
 
-OPERATOR_PIN=
+# Default PIN when BRANCH_OPERATOR_PINS does not list a branch
+OPERATOR_PIN=demo
+
+# Optional per-branch PINs (JSON). Example:
+# BRANCH_OPERATOR_PINS={"district-demo":"demo"}
+
 # Optional HMAC key (falls back to PIN-derived key if unset)
 # SESSION_SECRET=

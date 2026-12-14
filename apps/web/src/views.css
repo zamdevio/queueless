@@ -273,13 +273,13 @@
 }
 
 .ticket-called {
-  margin-top: 12px !important;
+  margin-top: 12px;
   font-weight: 600;
   opacity: 0.95;
 }
 
 .ticket-closed {
-  margin-top: 12px !important;
+  margin-top: 12px;
   opacity: 0.85;
 }
 
@@ -399,11 +399,20 @@
   border-bottom: none;
 }
 
-.history li.skipped { color: var(--color-warning); }
+.history li.skipped {
+  color: var(--color-warning);
+}
 .history li.left,
-.history li.removed { color: var(--color-text-muted); text-decoration: line-through; }
-.history li.served { color: var(--color-success); }
-.history li.called { color: var(--color-primary); }
+.history li.removed {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+.history li.served {
+  color: var(--color-success);
+}
+.history li.called {
+  color: var(--color-primary);
+}
 
 /* ===== Actions row (leave etc.) ===== */
 .actions {
@@ -436,7 +445,7 @@
 
 /* ===== Empty / loading / error ===== */
 .empty-row {
-  color: var(--color-text-muted) !important;
+  color: var(--color-text-muted);
   font-style: italic;
 }
 
@@ -489,9 +498,9 @@
 
 /* ===== Sidebar nav extras ===== */
 .nav-divider-compact {
-  padding: 8px 0 4px !important;
+  padding: 8px 0 4px;
   text-align: center;
-  font-size: 10px !important;
+  font-size: 10px;
 }
 
 .sidebar-nav .nav-item:disabled {
@@ -502,24 +511,24 @@
 /* ===== Mobile header / sheet ===== */
 /* Desktop: hide mobile chrome completely (prevents ghost footer buttons) */
 .mobile-header {
-  display: none !important;
+  display: none;
 }
 
 .mobile-sheet-backdrop {
-  display: none !important;
+  display: none;
 }
 
 .mobile-sheet {
-  display: none !important;
+  display: none;
 }
 
 @media (max-width: 1023px) {
   .sidebar-desktop {
-    display: none !important;
+    display: none;
   }
 
   .mobile-header {
-    display: flex !important;
+    display: flex;
     align-items: center;
     gap: 12px;
     position: sticky;
@@ -560,7 +569,7 @@
   }
 
   .mobile-sheet-backdrop {
-    display: block !important;
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 50;
@@ -586,7 +595,7 @@
   }
 
   .mobile-sheet {
-    display: flex !important;
+    display: flex;
     position: absolute;
     top: 0;
     left: 0;
@@ -601,7 +610,7 @@
   }
 
   .main-content {
-    margin-left: 0 !important;
+    margin-left: 0;
     padding: 20px 16px 40px;
   }
 
@@ -721,7 +730,7 @@
 }
 
 .nav-item-installed {
-  color: var(--color-success) !important;
+  color: var(--color-success);
 }
 
 .dialog-backdrop {
@@ -893,7 +902,7 @@
 
 .nav-item-installed svg,
 .nav-item-installed {
-  color: var(--color-success) !important;
+  color: var(--color-success);
 }
 
 /* ===== Operator stats ===== */
@@ -1139,7 +1148,7 @@
 }
 
 .pagination-page-btn {
-  min-width: 56px !important;
+  min-width: 56px;
 }
 
 /* ===== Capacity / ticket card ===== */
@@ -1806,7 +1815,12 @@
   margin: 0;
   padding: 12px 14px;
   border-left: 3px solid var(--color-primary);
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0.12), rgba(37, 99, 235, 0.03) 55%, transparent);
+  background: linear-gradient(
+    90deg,
+    rgba(37, 99, 235, 0.12),
+    rgba(37, 99, 235, 0.03) 55%,
+    transparent
+  );
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13px;
   line-height: 1.65;
@@ -1858,7 +1872,7 @@
 /* Hide sidebar footer theme/collapse on small screens (mobile sheet) */
 @media (max-width: 1023px) {
   .sidebar-footer .footer-actions {
-    display: none !important;
+    display: none;
   }
 
   .mobile-sheet .sidebar-footer {
@@ -1879,4 +1893,70 @@
 .command-block-header .copy-btn {
   flex-shrink: 0;
   pointer-events: auto;
+}
+
+/* ===== Branch / counter layouts ===== */
+.join-service-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.join-service-label select {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.board-counters-grid,
+.ops-counters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.board-counter-card,
+.ops-counter-card {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--color-surface);
+}
+
+.board-counter-head,
+.ops-counter-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.board-counter-service {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.ops-counters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.ops-counter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ops-counter-now {
+  font-size: 14px;
+  color: var(--color-muted);
 }

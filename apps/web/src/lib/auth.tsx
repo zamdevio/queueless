@@ -1,17 +1,13 @@
-import { createContext, useContext, useCallback, useEffect, useState, type ReactNode } from "react";
-import {
-  operatorMe,
-  loginOperator,
-  logoutOperator,
-  clearOperatorToken,
-} from "./api";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { clearOperatorToken, loginOperator, logoutOperator, operatorMe } from "./api";
 
 interface AuthContextType {
   isOperator: boolean;
   loading: boolean;
-  login: (pin: string) => Promise<void>;
+  login: (pin: string, branchId: string) => Promise<void>;
   logout: () => Promise<void>;
   resetSession: () => void;
+  checkBranch: (branchId: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -38,8 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsOperator(false);
   }, []);
 
-  const login = useCallback(async (pin: string) => {
-    await loginOperator(pin);
+  const login = useCallback(async (pin: string, branchId: string) => {
+    await loginOperator(pin, branchId);
     setIsOperator(true);
   }, []);
 
@@ -51,8 +47,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const checkBranch = useCallback(async (branchId: string) => {
+    const ok = await operatorMe(branchId);
+    setIsOperator(ok);
+    return ok;
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ isOperator, loading, login, logout, resetSession }}>
+    <AuthContext.Provider value={{ isOperator, loading, login, logout, resetSession, checkBranch }}>
       {children}
     </AuthContext.Provider>
   );

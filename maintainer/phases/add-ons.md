@@ -9,43 +9,43 @@
 
 ### 1. Ticket data & privacy (high value)
 
-| Change | Detail |
-|--------|--------|
-| Student waiting list | Follow board privacy gate: **numbers by default**; show names only when operator `showNamesOnBoard` is on |
-| Operator waiting rows | Rich: number, name, join time, country/city, UA hint |
-| Operator history | Richer: `# · name · joined · called · state · country` |
-| Export CSV/JSON/MD | Already includes name + meta; keep as-is |
+| Change                | Detail                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| Student waiting list  | Follow board privacy gate: **numbers by default**; show names only when operator `showNamesOnBoard` is on |
+| Operator waiting rows | Rich: number, name, join time, country/city, UA hint                                                      |
+| Operator history      | Richer: `# · name · joined · called · state · country`                                                    |
+| Export CSV/JSON/MD    | Already includes name + meta; keep as-is                                                                  |
 
 Fields already on ticket: `name`, `createdAt`, `calledAt`, `meta.{country,city,userAgent,language,ipHash}`.
 
 ### 2. Operator UX polish
 
-| Item | Idea |
-|------|------|
+| Item                             | Idea                                                                                                                                                                                                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Mark called ticket as served** | Operator button: "Mark served" for the **current now-serving ticket** — works when queue is empty (no next to call) **and** when more tickets are waiting but nobody has been marked done. Clears `nowServing` / moves ticket to `served` via existing `serve` route. |
-| Now-serving flash | Highlight banner when call-next lands (SSE already fires) |
-| Empty states | Operator: "No one waiting — Call next disabled"; student: "Queue is empty" |
-| History density | Times + country in one row |
+| Now-serving flash                | Highlight banner when call-next lands (SSE already fires)                                                                                                                                                                                                             |
+| Empty states                     | Operator: "No one waiting — Call next disabled"; student: "Queue is empty"                                                                                                                                                                                            |
+| History density                  | Times + country in one row                                                                                                                                                                                                                                            |
 
 ### 3. Board / privacy
 
-| Item | Idea |
-|------|------|
-| Board name toggle | `/board/:id` show/hide display names |
-| Privacy default | Public board: numbers only unless operator enables names |
+| Item              | Idea                                                     |
+| ----------------- | -------------------------------------------------------- |
+| Board name toggle | `/board/:id` show/hide display names                     |
+| Privacy default   | Public board: numbers only unless operator enables names |
 
 ### 4. Student UX
 
-| Item | Idea |
-|------|------|
+| Item             | Idea                                     |
+| ---------------- | ---------------------------------------- |
 | Join toast + ETA | Success toast can include estimated wait |
 
 ### 5. Docs / course evidence
 
-| Item | Idea |
-|------|------|
-| Limits in Guide | Short "Rate limits" section (login 10/min, join 5/min) |
-| Pack evidence | Point Management Pack at `scripts/test-worker-policies.ts`, live URLs, knip |
+| Item            | Idea                                                                        |
+| --------------- | --------------------------------------------------------------------------- |
+| Limits in Guide | Short "Rate limits" section (login 10/min, join 5/min)                      |
+| Pack evidence   | Point Management Pack at `scripts/test-worker-policies.ts`, live URLs, knip |
 
 ---
 

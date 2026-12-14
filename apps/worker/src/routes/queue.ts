@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { clientIp, verifySession, type Env } from "../lib/auth";
+import { clientIp, type Env, verifySession } from "../lib/auth";
 
 export type QueueEnv = Env;
 
@@ -14,9 +14,10 @@ function getRateDO(c: any) {
 }
 
 async function requireOperator(c: any, next: () => Promise<void>) {
-  const ok = await verifySession(c.env, c.req.raw);
+  const branchId = c.req.param("queueId") ?? c.req.param("branchId");
+  const ok = await verifySession(c.env, c.req.raw, branchId);
   if (!ok) {
-    return c.json({ error: "Operator authentication required." }, 401);
+    return c.json({ error: "Operator authentication required for this branch." }, 401);
   }
   await next();
 }
@@ -24,7 +25,10 @@ async function requireOperator(c: any, next: () => Promise<void>) {
 async function hashIp(ip: string): Promise<string | undefined> {
   try {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`ql:${ip}`));
-    return [...new Uint8Array(buf)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
+    return [...new Uint8Array(buf)]
+      .slice(0, 8)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   } catch {
     return undefined;
   }
@@ -40,15 +44,15 @@ queue.post("/:queueId/join", async (c) => {
     const joinKey = `join:${queueId}`;
     const rate = await getRateDO(c).fetch(
       new Request(
-        `https://rate/check?ip=${encodeURIComponent(ip)}&key=${encodeURIComponent(joinKey)}`
-      )
+        `https://rate/check?ip=${encodeURIComponent(ip)}&key=${encodeURIComponent(joinKey)}`,
+      ),
     );
     const rateData = (await rate.json()) as { limited: boolean; retryAfterSec: number };
     if (rateData.limited) {
       return c.json(
         { error: "Too many join attempts from this network. Try again shortly." },
         429,
-        { "Retry-After": String(rateData.retryAfterSec) } as any
+        { "Retry-After": String(rateData.retryAfterSec) } as any,
       );
     }
   } catch {
@@ -66,8 +70,10 @@ queue.post("/:queueId/join", async (c) => {
 
   const body = await c.req.json().catch(() => ({}));
   const deviceId =
-    typeof body?.deviceId === "string" && body.deviceId
-      ? body.deviceId.slice(0, 64)
+    typeof body?.deviceId === "string" && body.deviceId ? body.deviceId.slice(0, 64) : undefined;
+  const serviceTypeId =
+    typeof body?.serviceTypeId === "string" && body.serviceTypeId
+      ? body.serviceTypeId.slice(0, 32)
       : undefined;
 
   const res = await queueDO.fetch(
@@ -78,8 +84,9 @@ queue.post("/:queueId/join", async (c) => {
         meta: { ...meta, deviceId },
         name: body?.name,
         deviceId,
+        serviceTypeId,
       }),
-    })
+    }),
   );
 
   const data = await res.json().catch(() => null);
@@ -88,8 +95,8 @@ queue.post("/:queueId/join", async (c) => {
       await getRateDO(c).fetch(
         new Request(
           `https://rate/fail?ip=${encodeURIComponent(ip)}&key=${encodeURIComponent(`join:${queueId}`)}`,
-          { method: "POST" }
-        )
+          { method: "POST" },
+        ),
       );
     } catch {
       // ignore
@@ -106,10 +113,25 @@ queue.post("/:queueId/leave/:ticketId", async (c) => {
   return queueDO.fetch(new Request(`https://queue/leave/${ticketId}`, { method: "POST" }));
 });
 
-queue.post("/:queueId/call-next", requireOperator, async (c) => {
+queue.post("/:queueId/call-next/:counterId", requireOperator, async (c) => {
   const queueId = c.req.param("queueId")!;
+  const counterId = c.req.param("counterId")!;
   const queueDO = getQueueDO(c, queueId);
-  return queueDO.fetch(new Request("https://queue/call-next", { method: "POST" }));
+  return queueDO.fetch(new Request(`https://queue/call-next/${counterId}`, { method: "POST" }));
+});
+
+queue.post("/:queueId/recall/:counterId", requireOperator, async (c) => {
+  const queueId = c.req.param("queueId")!;
+  const counterId = c.req.param("counterId")!;
+  const queueDO = getQueueDO(c, queueId);
+  return queueDO.fetch(new Request(`https://queue/recall/${counterId}`, { method: "POST" }));
+});
+
+queue.post("/:queueId/noshow/:ticketId", requireOperator, async (c) => {
+  const queueId = c.req.param("queueId")!;
+  const ticketId = c.req.param("ticketId")!;
+  const queueDO = getQueueDO(c, queueId);
+  return queueDO.fetch(new Request(`https://queue/noshow/${ticketId}`, { method: "POST" }));
 });
 
 queue.post("/:queueId/skip/:ticketId", requireOperator, async (c) => {
@@ -149,7 +171,7 @@ queue.post("/:queueId/settings", requireOperator, async (c) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    })
+    }),
   );
 });
 
@@ -157,9 +179,13 @@ queue.get("/:queueId/export", requireOperator, async (c) => {
   const queueId = c.req.param("queueId")!;
   const format = c.req.query("format") || "json";
   const queueDO = getQueueDO(c, queueId);
-  return queueDO.fetch(
-    new Request(`https://queue/export?format=${encodeURIComponent(format)}`)
-  );
+  return queueDO.fetch(new Request(`https://queue/export?format=${encodeURIComponent(format)}`));
+});
+
+queue.get("/:queueId/config", async (c) => {
+  const queueId = c.req.param("queueId")!;
+  const queueDO = getQueueDO(c, queueId);
+  return queueDO.fetch(new Request("https://queue/config"));
 });
 
 queue.get("/:queueId", async (c) => {

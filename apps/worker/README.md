@@ -11,9 +11,9 @@ Cloudflare Worker + Hono API for QueueLess.
 
 ## Bindings
 
-| Binding | Class | Role |
-|---------|-------|------|
-| `QUEUE_DO` | `QueueDO` | Live queue state + SSE |
+| Binding         | Class         | Role                                     |
+| --------------- | ------------- | ---------------------------------------- |
+| `QUEUE_DO`      | `QueueDO`     | Live queue state + SSE                   |
 | `RATE_LIMIT_DO` | `RateLimitDO` | Per-IP login rate limit (10 fails / 60s) |
 
 **No D1** — no external database. State is in Durable Objects.

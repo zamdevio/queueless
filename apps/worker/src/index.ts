@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import queueRoutes from "./routes/queue";
-import streamRoutes from "./routes/stream";
-import authRoutes from "./routes/auth";
 import { QueueDO } from "./do/QueueDO";
 import { RateLimitDO } from "./do/RateLimitDO";
 import type { Env } from "./lib/auth";
+import authRoutes from "./routes/auth";
+import queueRoutes from "./routes/queue";
+import streamRoutes from "./routes/stream";
 
 export type WorkerEnv = Env;
 
@@ -20,7 +20,7 @@ function parseAllowedOrigins(env: WorkerEnv): Set<string> {
     raw
       .split(",")
       .map((s) => s.trim().replace(/\/+$/, ""))
-      .filter(Boolean)
+      .filter(Boolean),
   );
 }
 
@@ -72,7 +72,7 @@ app.get("/", (c) =>
     ok: true,
     service: "queueless",
     environment: c.env.ENVIRONMENT ?? "unknown",
-  })
+  }),
 );
 
 app.get("/health", (c) =>
@@ -80,15 +80,14 @@ app.get("/health", (c) =>
     ok: true,
     service: "queueless",
     environment: c.env.ENVIRONMENT ?? "unknown",
-  })
+  }),
 );
 
 app.route("/api/auth", authRoutes);
 app.route("/api/queue", queueRoutes);
 app.route("/api/queue", streamRoutes);
 
-export { QueueDO, RateLimitDO };
-export { app };
+export { app, QueueDO, RateLimitDO };
 export default {
   fetch: app.fetch.bind(app),
 };

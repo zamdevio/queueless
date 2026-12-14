@@ -1,34 +1,113 @@
+import { DEMO_COUNTERS, DEMO_SERVICE_TYPES } from "@queueless/shared";
 import { useCallback, useEffect, useState } from "react";
-import {
-  getBoard,
-  subscribeToQueue,
-  applyEvent,
-  formatClockTime,
-  type Board,
-  type Ticket,
-  type QueueEvent,
-} from "../lib/api";
-import { Pagination } from "../components/Pagination";
 import { toast } from "sonner";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Pagination } from "../components/Pagination";
+import {
+  applyEvent,
+  type Board,
+  formatClockTime,
+  getBoard,
+  type QueueEvent,
+  subscribeToQueue,
+  type Ticket,
+} from "../lib/api";
 
 const DEMO_TICKETS: Ticket[] = [
-  { id: "d1", number: 1, state: "served", createdAt: Date.now() - 3600000, name: "Amina", meta: { country: "MY", city: "KL" } },
-  { id: "d2", number: 2, state: "served", createdAt: Date.now() - 3000000, name: "Wei", meta: { country: "MY", city: "PJ" } },
-  { id: "d3", number: 3, state: "served", createdAt: Date.now() - 2400000, name: "Sarah", meta: { country: "MY", city: "KL" } },
-  { id: "d4", number: 4, state: "called", createdAt: Date.now() - 1800000, name: "Raj", meta: { country: "MY", city: "SJ" } },
-  { id: "d5", number: 5, state: "waiting", createdAt: Date.now() - 900000, name: "Fatima", meta: { country: "MY", city: "KL" } },
-  { id: "d6", number: 6, state: "waiting", createdAt: Date.now() - 600000, meta: { country: "MY", city: "PJ" } },
-  { id: "d7", number: 7, state: "waiting", createdAt: Date.now() - 300000, name: "Chen", meta: { country: "MY", city: "KL" } },
+  {
+    id: "d1",
+    number: 1,
+    display: "A001",
+    serviceTypeId: "licence",
+    state: "served",
+    createdAt: Date.now() - 3600000,
+    name: "Amina",
+    meta: { country: "MY", city: "KL" },
+  },
+  {
+    id: "d2",
+    number: 2,
+    display: "A002",
+    serviceTypeId: "licence",
+    state: "served",
+    createdAt: Date.now() - 3000000,
+    name: "Wei",
+    meta: { country: "MY", city: "PJ" },
+  },
+  {
+    id: "d3",
+    number: 3,
+    display: "B001",
+    serviceTypeId: "payment",
+    state: "served",
+    createdAt: Date.now() - 2400000,
+    name: "Sarah",
+    meta: { country: "MY", city: "KL" },
+  },
+  {
+    id: "d4",
+    number: 4,
+    display: "A003",
+    serviceTypeId: "licence",
+    state: "called",
+    createdAt: Date.now() - 1800000,
+    name: "Raj",
+    meta: { country: "MY", city: "SJ" },
+    counterId: "c1",
+  },
+  {
+    id: "d5",
+    number: 5,
+    display: "A004",
+    serviceTypeId: "licence",
+    state: "waiting",
+    createdAt: Date.now() - 900000,
+    name: "Fatima",
+    meta: { country: "MY", city: "KL" },
+  },
+  {
+    id: "d6",
+    number: 1,
+    display: "C001",
+    serviceTypeId: "enquiry",
+    state: "waiting",
+    createdAt: Date.now() - 600000,
+    meta: { country: "MY", city: "PJ" },
+  },
+  {
+    id: "d7",
+    number: 6,
+    display: "A005",
+    serviceTypeId: "licence",
+    state: "waiting",
+    createdAt: Date.now() - 300000,
+    name: "Chen",
+    meta: { country: "MY", city: "KL" },
+  },
 ];
 
 const DEMO_BOARD: Board = {
+  branchName: "District Service Centre (preview)",
+  serviceTypes: DEMO_SERVICE_TYPES.map((s) => ({ ...s, nextSeq: 6 })),
+  counters: DEMO_COUNTERS.map((c) => ({
+    ...c,
+    nowServingTicketId: c.id === "c1" ? "d4" : null,
+  })),
   tickets: DEMO_TICKETS,
-  nowServing: 4,
-  nextNumber: 8,
   settings: { maxWaiting: 50 },
   waitingCount: 3,
-  stats: { avgServiceMs: 251000, samples: 3, lastServiceMs: 240000, issued: 7, waiting: 3 },
+  stats: {
+    avgServiceMs: 251000,
+    samples: 3,
+    lastServiceMs: 240000,
+    issued: 7,
+    waiting: 3,
+    byServiceType: {
+      licence: { avgServiceMs: 251000, samples: 3, waiting: 2, issued: 5 },
+      payment: { avgServiceMs: null, samples: 0, waiting: 0, issued: 1 },
+      enquiry: { avgServiceMs: null, samples: 0, waiting: 1, issued: 1 },
+    },
+  },
   byIp: {},
 };
 
@@ -135,7 +214,12 @@ export function OperatorDemoView({
                 {waitingCount}/{maxWaiting}
               </span>
             </div>
-            <Pagination items={waitingTickets} searchKeys={["name"]} sortKey="number" label="waiting">
+            <Pagination
+              items={waitingTickets}
+              searchKeys={["name"]}
+              sortKey="number"
+              label="waiting"
+            >
               {(pageItems) => (
                 <ul>
                   {pageItems.map((t) => (
@@ -147,7 +231,9 @@ export function OperatorDemoView({
                         </span>
                         <span className="ticket-meta">
                           {[
-                            formatClockTime(t.createdAt) ? `joined ${formatClockTime(t.createdAt)}` : null,
+                            formatClockTime(t.createdAt)
+                              ? `joined ${formatClockTime(t.createdAt)}`
+                              : null,
                             t.meta?.country,
                             t.meta?.city,
                           ]
@@ -176,31 +262,39 @@ export function OperatorDemoView({
               <h2>History</h2>
               <span className="queue-list-count">{historyTickets.length}</span>
             </div>
-            <Pagination items={historyTickets} searchKeys={["name"]} sortKey="number" sortDir="desc" label="history">
-          {(pageItems) => (
-            <ul>
-              {pageItems.map((t) => (
-                <li key={t.id} className={`history-row ${t.state}`}>
-                  <div className="ticket-row">
-                    <span className="ticket-num">
-                      #{t.number}
-                      {t.name ? ` · ${t.name}` : ""} · {t.state}
-                    </span>
-                    <span className="ticket-meta">
-                      {[
-                        formatClockTime(t.createdAt) ? `joined ${formatClockTime(t.createdAt)}` : null,
-                        t.calledAt ? `called ${formatClockTime(t.calledAt)}` : null,
-                        t.meta?.country,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || "—"}
-                    </span>
-                  </div>
-                </li>
-              ))}
-              {historyTickets.length === 0 && <li className="empty-row">No history yet</li>}
-            </ul>
-          )}
+            <Pagination
+              items={historyTickets}
+              searchKeys={["name"]}
+              sortKey="number"
+              sortDir="desc"
+              label="history"
+            >
+              {(pageItems) => (
+                <ul>
+                  {pageItems.map((t) => (
+                    <li key={t.id} className={`history-row ${t.state}`}>
+                      <div className="ticket-row">
+                        <span className="ticket-num">
+                          #{t.number}
+                          {t.name ? ` · ${t.name}` : ""} · {t.state}
+                        </span>
+                        <span className="ticket-meta">
+                          {[
+                            formatClockTime(t.createdAt)
+                              ? `joined ${formatClockTime(t.createdAt)}`
+                              : null,
+                            t.calledAt ? `called ${formatClockTime(t.calledAt)}` : null,
+                            t.meta?.country,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "—"}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                  {historyTickets.length === 0 && <li className="empty-row">No history yet</li>}
+                </ul>
+              )}
             </Pagination>
           </div>
         </div>

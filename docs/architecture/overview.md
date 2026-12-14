@@ -2,18 +2,18 @@
 
 **Decided (v1 production):**
 
-| Topic | Choice |
-|-------|--------|
-| API | Cloudflare Workers + Hono |
-| Live queue | Durable Object per `queueId` (`QueueDO`) |
+| Topic            | Choice                                                           |
+| ---------------- | ---------------------------------------------------------------- |
+| API              | Cloudflare Workers + Hono                                        |
+| Live queue       | Durable Object per `queueId` (`QueueDO`)                         |
 | Login rate limit | Dedicated Durable Object (`RateLimitDO`), per-IP, 10 fails / 60s |
-| Updates | SSE + HTTP mutations |
-| Operator access | PIN → signed session (Bearer + cookie) |
-| ETA | Rolling avg service time × position |
-| Queue shape | Multi-queue via URL; default UI queue `main` |
-| Capacity | `maxWaiting` per queue (operator) |
-| Ticket meta | UA + CF country/city + hashed IP |
-| Database | **None** — all state in Durable Objects (D1 not used) |
+| Updates          | SSE + HTTP mutations                                             |
+| Operator access  | PIN → signed session (Bearer + cookie)                           |
+| ETA              | Rolling avg service time × position                              |
+| Queue shape      | Multi-queue via URL; default UI queue `main`                     |
+| Capacity         | `maxWaiting` per queue (operator)                                |
+| Ticket meta      | UA + CF country/city + hashed IP                                 |
+| Database         | **None** — all state in Durable Objects (D1 not used)            |
 
 ## Runtime
 

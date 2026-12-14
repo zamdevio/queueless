@@ -1,16 +1,20 @@
 {
-	"$schema": "https://unpkg.com/knip@6/schema.json",
-	"ignoreExportsUsedInFile": true,
-	"ignoreDependencies": ["cloudflare"],
-	"ignoreBinaries": ["wrangler"],
-	"ignore": ["scripts/test-worker-policies.ts"],
-	"workspaces": {
-		"apps/web": {
-			"entry": ["src/**/*.{ts,tsx}", "public/sw.js"]
-		},
-		"apps/worker": {
-			"entry": ["src/**/*.ts", "tests/shims/cloudflare-workers.ts"],
-			"project": ["src/**/*.ts"]
-		}
-	}
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["cloudflare"],
+  "ignoreBinaries": ["wrangler"],
+  "ignore": [],
+  "workspaces": {
+    "packages/shared": {
+      "entry": ["src/**/*.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "apps/web": {
+      "entry": ["src/**/*.{ts,tsx}", "public/sw.js"]
+    },
+    "apps/worker": {
+      "entry": ["src/**/*.ts", "tests/shims/cloudflare-workers.ts"],
+      "project": ["src/**/*.ts"]
+    }
+  }
 }

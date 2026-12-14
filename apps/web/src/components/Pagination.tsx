@@ -36,7 +36,11 @@ export function Pagination<T extends PageItem>({
     let list = items;
     if (q && searchKeys.length) {
       list = list.filter((item) =>
-        searchKeys.some((k) => String(item[k] ?? "").toLowerCase().includes(q))
+        searchKeys.some((k) =>
+          String(item[k] ?? "")
+            .toLowerCase()
+            .includes(q),
+        ),
       );
     }
     if (sortKey) {
@@ -130,7 +134,6 @@ export function Pagination<T extends PageItem>({
           {editingPage ? (
             <input
               className="pagination-input pagination-page-input"
-              autoFocus
               inputMode="numeric"
               value={pageDraft}
               onChange={(e) => setPageDraft(e.target.value)}

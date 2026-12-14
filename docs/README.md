@@ -2,11 +2,11 @@
 
 Public / product documentation.
 
-| Area | Path |
-|------|------|
-| Course | [`course/`](./course/) — [Management Pack notes](./course/management-pack.md) · Assignment 1 idea proposal · [`course/submit/`](./course/submit/) — submission-ready pack, Idea Studio entry, tracker note |
-| Product | [`product/`](./product/) — purpose, scope, policies |
-| Architecture | [`architecture/`](./architecture/) — intended design |
+| Area         | Path                                                                                                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Course       | [`course/`](./course/) — [Management Pack notes](./course/management-pack.md) · Assignment 1 idea proposal · [`course/submit/`](./course/submit/) — submission-ready pack, Idea Studio entry, tracker note |
+| Product      | [`product/`](./product/) — purpose, scope, policies                                                                                                                                                        |
+| Architecture | [`architecture/`](./architecture/) — intended design                                                                                                                                                       |
 
 **In-app docs:** Guide · Development · About — SPA under `/docs/*`.
 

@@ -1,5 +1,18 @@
+import type { ServiceTypeDef } from "@queueless/shared";
+
 export type QueueEvent = {
-  event: "join" | "leave" | "call" | "skip" | "remove" | "serve" | "reset" | "snapshot" | "settings";
+  event:
+    | "join"
+    | "leave"
+    | "call"
+    | "recall"
+    | "skip"
+    | "serve"
+    | "remove"
+    | "reset"
+    | "snapshot"
+    | "settings"
+    | "noshow";
   data: any;
 };
 
@@ -15,11 +28,21 @@ export type TicketMeta = {
 export type Ticket = {
   id: string;
   number: number;
+  display: string;
+  serviceTypeId: string;
   state: "waiting" | "called" | "served" | "skipped" | "left" | "removed";
   createdAt: number;
   meta?: TicketMeta;
   calledAt?: number;
+  counterId?: string;
   name?: string;
+};
+
+export type ServiceTypeStats = {
+  avgServiceMs: number | null;
+  samples: number;
+  waiting: number;
+  issued: number;
 };
 
 export type QueueStats = {
@@ -28,6 +51,7 @@ export type QueueStats = {
   lastServiceMs: number | null;
   issued: number;
   waiting: number;
+  byServiceType: Record<string, ServiceTypeStats>;
 };
 
 export type JoinResult = Ticket & {
@@ -35,21 +59,28 @@ export type JoinResult = Ticket & {
   existingTicketId?: string | null;
 };
 
+export type CounterState = {
+  id: string;
+  label: string;
+  serviceTypeId: string;
+  nowServingTicketId: string | null;
+};
+
+export type ServiceTypeRuntime = ServiceTypeDef & { nextSeq?: number };
+
 export type Board = {
+  branchName?: string;
+  serviceTypes?: ServiceTypeRuntime[];
+  counters?: CounterState[];
   tickets: Ticket[];
-  nowServing: number | null;
-  nextNumber: number;
+  nowServing?: number | null;
+  nextNumber?: number;
   settings?: { maxWaiting: number; showNamesOnBoard?: boolean };
   waitingCount?: number;
   stats?: QueueStats;
-  byIp?: Record<string, { ticketId: string; number: number }[]>;
+  byIp?: Record<string, { ticketId: string; display: string }[]>;
 };
 
-/**
- * Single source of truth for the API base URL.
- * Local dev default: wrangler dev on :8787.
- * Set VITE_API_URL in apps/web/.env or .env.production (see .env.example).
- */
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:8787").replace(/\/+$/, "");
 const TOKEN_KEY = "queueless_operator_token";
 
@@ -66,7 +97,7 @@ export class ApiError extends Error {
 
   constructor(
     message: string,
-    opts?: { status?: number; network?: boolean; cors?: boolean; unauthorized?: boolean }
+    opts?: { status?: number; network?: boolean; cors?: boolean; unauthorized?: boolean },
   ) {
     super(message);
     this.name = "ApiError";
@@ -104,7 +135,8 @@ export function clearOperatorToken(): void {
 
 function networkMessage(): string {
   const base = API_BASE;
-  const isRemote = /^https?:\/\//.test(base) && !base.includes("localhost") && !base.includes("127.0.0.1");
+  const isRemote =
+    /^https?:\/\//.test(base) && !base.includes("localhost") && !base.includes("127.0.0.1");
   if (isRemote) {
     return `Cannot reach the QueueLess API at ${base}. If this site runs on another origin, the Worker CORS allow-list may not include this domain yet — see Docs → Guide → CORS.`;
   }
@@ -155,9 +187,9 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
     const message =
       detail ||
       (res.status === 409
-        ? "The queue is full right now."
+        ? "The waiting area is full or the action conflicts with queue state."
         : res.status === 404
-          ? "Not found — that queue or ticket does not exist."
+          ? "Not found — that branch or ticket does not exist."
           : res.status >= 500
             ? "Server error — the queue service had a problem."
             : `Request failed (${res.status}).`);
@@ -167,13 +199,11 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   return res;
 }
 
-/* ===== Auth ===== */
-
-export async function loginOperator(pin: string): Promise<void> {
+export async function loginOperator(pin: string, branchId: string): Promise<void> {
   const res = await apiFetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin }),
+    body: JSON.stringify({ pin, branchId }),
   });
   const data = await res.json();
   if (data?.token) {
@@ -189,9 +219,10 @@ export async function logoutOperator(): Promise<void> {
   }
 }
 
-export async function operatorMe(): Promise<boolean> {
+export async function operatorMe(branchId?: string): Promise<boolean> {
   try {
-    const res = await apiFetch("/api/auth/me");
+    const q = branchId ? `?branchId=${encodeURIComponent(branchId)}` : "";
+    const res = await apiFetch(`/api/auth/me${q}`);
     const data = await res.json();
     return data.ok === true;
   } catch {
@@ -199,18 +230,17 @@ export async function operatorMe(): Promise<boolean> {
   }
 }
 
-/* ===== Queue (public) ===== */
-
 export async function joinQueue(
   queueId: string,
   meta?: TicketMeta,
   name?: string,
-  deviceId?: string
+  deviceId?: string,
+  serviceTypeId?: string,
 ): Promise<JoinResult> {
   const res = await apiFetch(`/api/queue/${queueId}/join`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ meta, name, deviceId }),
+    body: JSON.stringify({ meta, name, deviceId, serviceTypeId }),
   });
   return res.json();
 }
@@ -224,31 +254,48 @@ export async function getBoard(queueId: string): Promise<Board> {
   return res.json();
 }
 
-/** Find this device's active ticket, if any. */
-export async function findMyTicket(
-  queueId: string,
-  deviceId: string
-): Promise<Ticket | null> {
+export async function getBranchConfig(queueId: string): Promise<{
+  branchName: string;
+  serviceTypes: ServiceTypeDef[];
+  counters: Omit<CounterState, "nowServingTicketId">[];
+}> {
+  const res = await apiFetch(`/api/queue/${queueId}/config`);
+  return res.json();
+}
+
+export async function findMyTicket(queueId: string, deviceId: string): Promise<Ticket | null> {
   const board = await getBoard(queueId);
   return (
     board.tickets.find(
-      (t) => t.meta?.deviceId === deviceId && (t.state === "waiting" || t.state === "called")
+      (t) => t.meta?.deviceId === deviceId && (t.state === "waiting" || t.state === "called"),
     ) || null
   );
 }
 
-/* ===== Queue (operator) ===== */
+export async function callNext(
+  queueId: string,
+  counterId: string,
+): Promise<(Ticket & { counterLabel?: string }) | null> {
+  const res = await apiFetch(`/api/queue/${queueId}/call-next/${counterId}`, {
+    method: "POST",
+  });
+  const data = await res.json();
+  if (data === null) return null;
+  return data;
+}
 
-export async function callNext(queueId: string): Promise<Ticket | null> {
-  const res = await apiFetch(`/api/queue/${queueId}/call-next`, { method: "POST" });
-  return res.json();
+export async function recallCounter(queueId: string, counterId: string): Promise<void> {
+  await apiFetch(`/api/queue/${queueId}/recall/${counterId}`, { method: "POST" });
 }
 
 export async function skipTicket(queueId: string, ticketId: string): Promise<void> {
   await apiFetch(`/api/queue/${queueId}/skip/${ticketId}`, { method: "POST" });
 }
 
-/** Customer marks their ticket as served. */
+export async function markNoShow(queueId: string, ticketId: string): Promise<void> {
+  await apiFetch(`/api/queue/${queueId}/noshow/${ticketId}`, { method: "POST" });
+}
+
 export async function markServed(queueId: string, ticketId: string): Promise<void> {
   await apiFetch(`/api/queue/${queueId}/serve/${ticketId}`, { method: "POST" });
 }
@@ -264,7 +311,7 @@ export async function resetQueue(queueId: string): Promise<void> {
 export async function updateQueueSettings(
   queueId: string,
   maxWaiting: number,
-  showNamesOnBoard?: boolean
+  showNamesOnBoard?: boolean,
 ): Promise<void> {
   await apiFetch(`/api/queue/${queueId}/settings`, {
     method: "POST",
@@ -273,10 +320,9 @@ export async function updateQueueSettings(
   });
 }
 
-/** Operator export — returns raw text (CSV/MD) or JSON object. */
 export async function exportQueueHistory(
   queueId: string,
-  format: "csv" | "json" | "markdown"
+  format: "csv" | "json" | "markdown",
 ): Promise<string | object> {
   const res = await apiFetch(`/api/queue/${queueId}/export?format=${format}`);
   if (format === "json") return res.json();
@@ -286,7 +332,7 @@ export async function exportQueueHistory(
 export function downloadExport(
   queueId: string,
   format: "csv" | "json" | "markdown",
-  content: string | object
+  content: string | object,
 ): void {
   const ext = format === "markdown" ? "md" : format;
   const mime =
@@ -309,7 +355,7 @@ export function subscribeToQueue(
   queueId: string,
   onEvent: (event: QueueEvent) => void,
   onOpen?: () => void,
-  onError?: () => void
+  onError?: () => void,
 ): EventSource {
   const evtSource = new EventSource(`${API_BASE}/api/queue/${queueId}/stream`);
   evtSource.onopen = () => onOpen?.();
@@ -324,18 +370,59 @@ export function subscribeToQueue(
   return evtSource;
 }
 
-/* ===== Helpers ===== */
+export function ticketLabel(t: Pick<Ticket, "display" | "number">): string {
+  return t.display || String(t.number);
+}
+
+export function queuePosition(board: Board, ticket: Ticket): number | null {
+  if (ticket.state !== "waiting") return null;
+  const waiting = board.tickets
+    .filter((t) => t.state === "waiting" && t.serviceTypeId === ticket.serviceTypeId)
+    .sort((a, b) => a.number - b.number);
+  const idx = waiting.findIndex((t) => t.id === ticket.id);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+export function etaForTicket(board: Board, ticket: Ticket): string | null {
+  const pos = queuePosition(board, ticket);
+  if (pos == null || pos <= 0) return null;
+  const avg =
+    board.stats?.byServiceType?.[ticket.serviceTypeId]?.avgServiceMs ?? board.stats?.avgServiceMs;
+  if (avg == null) return null;
+  return formatEtaMs(pos * avg);
+}
+
+export function counterServingTicket(board: Board, counterId: string): Ticket | null {
+  const counter = board.counters?.find((c) => c.id === counterId);
+  if (!counter?.nowServingTicketId) return null;
+  return board.tickets.find((t) => t.id === counter.nowServingTicketId) ?? null;
+}
+
+export function nowServingForService(board: Board, serviceTypeId: string): string | null {
+  if (!board.counters) return null;
+  for (const c of board.counters) {
+    if (c.serviceTypeId !== serviceTypeId) continue;
+    const t = counterServingTicket(board, c.id);
+    if (t?.state === "called") return ticketLabel(t);
+  }
+  return null;
+}
 
 export function applyEvent(prev: Board | null, event: QueueEvent): Board | null {
   if (!prev) return prev;
   switch (event.event) {
+    case "snapshot":
+      return event.data as Board;
     case "join":
       return {
         ...prev,
         tickets: [...prev.tickets, event.data],
         waitingCount: (prev.waitingCount ?? 0) + 1,
         stats: prev.stats
-          ? { ...prev.stats, waiting: (prev.stats.waiting ?? 0) + 1 }
+          ? {
+              ...prev.stats,
+              waiting: (prev.stats.waiting ?? 0) + 1,
+            }
           : prev.stats,
       };
     case "leave":
@@ -343,44 +430,56 @@ export function applyEvent(prev: Board | null, event: QueueEvent): Board | null 
         ...prev,
         waitingCount: Math.max((prev.waitingCount ?? 1) - 1, 0),
         tickets: prev.tickets.map((t) =>
-          t.id === event.data.ticketId ? { ...t, state: "left" as const } : t
+          t.id === event.data.ticketId ? { ...t, state: "left" as const } : t,
         ),
       };
     case "call":
       return {
         ...prev,
-        nowServing: event.data.nowServing ?? prev.nowServing,
         stats: event.data.stats ?? prev.stats,
-        waitingCount: Math.max(
-          (prev.waitingCount ?? 1) - 1,
-          event.data.stats?.waiting ?? (prev.waitingCount ?? 1) - 1
+        waitingCount:
+          typeof event.data.stats?.waiting === "number"
+            ? event.data.stats.waiting
+            : Math.max((prev.waitingCount ?? 1) - 1, 0),
+        counters: prev.counters?.map((c) =>
+          c.id === event.data.counterId ? { ...c, nowServingTicketId: event.data.ticketId } : c,
         ),
         tickets: prev.tickets.map((t) =>
           t.id === event.data.ticketId
-            ? { ...t, state: "called" as const, calledAt: event.data.calledAt ?? Date.now() }
-            : t
+            ? {
+                ...t,
+                state: "called" as const,
+                calledAt: event.data.calledAt ?? Date.now(),
+                counterId: event.data.counterId,
+              }
+            : t,
         ),
       };
+    case "recall":
+      return prev;
     case "skip":
+    case "noshow":
       return {
         ...prev,
-        waitingCount: Math.max((prev.waitingCount ?? 1) - 1, 0),
+        waitingCount: Math.max(prev.waitingCount ?? 0, 0),
+        counters: prev.counters?.map((c) =>
+          c.nowServingTicketId === event.data.ticketId ? { ...c, nowServingTicketId: null } : c,
+        ),
         tickets: prev.tickets.map((t) =>
-          t.id === event.data.ticketId ? { ...t, state: "skipped" as const } : t
+          t.id === event.data.ticketId ? { ...t, state: "skipped" as const } : t,
         ),
       };
     case "serve":
       return {
         ...prev,
-        nowServing:
-          event.data.nowServing !== undefined ? event.data.nowServing : prev.nowServing,
         waitingCount:
-          typeof event.data.waitingCount === "number"
-            ? event.data.waitingCount
-            : Math.max((prev.waitingCount ?? 1) - 1, 0),
+          typeof event.data.waitingCount === "number" ? event.data.waitingCount : prev.waitingCount,
         stats: event.data.stats ?? prev.stats,
+        counters: prev.counters?.map((c) =>
+          c.nowServingTicketId === event.data.ticketId ? { ...c, nowServingTicketId: null } : c,
+        ),
         tickets: prev.tickets.map((t) =>
-          t.id === event.data.ticketId ? { ...t, state: "served" as const } : t
+          t.id === event.data.ticketId ? { ...t, state: "served" as const } : t,
         ),
       };
     case "remove":
@@ -388,20 +487,29 @@ export function applyEvent(prev: Board | null, event: QueueEvent): Board | null 
         ...prev,
         waitingCount: Math.max((prev.waitingCount ?? 1) - 1, 0),
         tickets: prev.tickets.map((t) =>
-          t.id === event.data.ticketId ? { ...t, state: "removed" as const } : t
+          t.id === event.data.ticketId ? { ...t, state: "removed" as const } : t,
         ),
       };
     case "settings":
       return { ...prev, settings: event.data };
     case "reset":
       return {
+        branchName: prev.branchName,
+        serviceTypes: prev.serviceTypes,
+        counters: prev.counters?.map((c) => ({ ...c, nowServingTicketId: null })),
         tickets: [],
-        nowServing: null,
-        nextNumber: 1,
         waitingCount: 0,
         settings: prev.settings,
         stats: prev.stats
-          ? { ...prev.stats, waiting: 0, issued: 0, samples: 0, avgServiceMs: null, lastServiceMs: null }
+          ? {
+              ...prev.stats,
+              waiting: 0,
+              issued: 0,
+              samples: 0,
+              avgServiceMs: null,
+              lastServiceMs: null,
+              byServiceType: {},
+            }
           : prev.stats,
       };
     default:
@@ -428,7 +536,6 @@ export function isCorsOrNetwork(err: unknown): boolean {
   return err instanceof ApiError && err.cors === true;
 }
 
-/** Format ms as compact human wait (e.g. "~3 min", "just under a minute"). */
 export function formatEtaMs(ms: number | null | undefined): string | null {
   if (ms == null || !Number.isFinite(ms) || ms < 0) return null;
   const minutes = ms / 60_000;
@@ -439,7 +546,6 @@ export function formatEtaMs(ms: number | null | undefined): string | null {
   return `~${hours}h${rem ? ` ${rem}m` : ""}`;
 }
 
-/** Compact local clock time for operator lists (e.g. "09:41"; "10-06 09:41" when not today). */
 export function formatClockTime(ts: number | null | undefined): string | null {
   if (ts == null || !Number.isFinite(ts)) return null;
   const d = new Date(ts);

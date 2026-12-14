@@ -66,7 +66,7 @@ async function testLoginRateLimit() {
     const { status } = await req("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin: "wrong-pin-" + i }),
+      body: JSON.stringify({ pin: `wrong-pin-${i}` }),
     });
     if (status === 429) {
       ok(`blocked at attempt ${i}`, true);
@@ -113,7 +113,7 @@ async function testDeviceInQueue() {
 
 async function testOperatorAuth() {
   section("[4] Operator routes require auth");
-  const r = await req(`/api/queue/${QUEUE}/call-next`, { method: "POST" });
+  const r = await req(`/api/queue/${QUEUE}/call-next/c1`, { method: "POST" });
   ok("call-next without auth → 401", r.status === 401, String(r.status));
 }
 
@@ -128,9 +128,13 @@ async function main() {
     if (isConnRefused(e)) {
       console.log("");
       console.log(yellow(`Worker not reachable at ${BASE}`));
-      console.log(dim("  Local default is http://localhost:8787 — start it with:  pnpm worker:dev"));
+      console.log(
+        dim("  Local default is http://localhost:8787 — start it with:  pnpm worker:dev"),
+      );
       console.log(dim("  Or point BASE_URL at a deployed Worker:"));
-      console.log(`  ${cyan("BASE_URL=https://queueless.zamdevio.workers.dev")} ${dim("pnpm test:policies")}`);
+      console.log(
+        `  ${cyan("BASE_URL=https://queueless.zamdevio.workers.dev")} ${dim("pnpm test:policies")}`,
+      );
       process.exit(1);
     }
     console.log(dim(`Note: /health probe failed — continuing (${(e as Error)?.message})`));
@@ -157,7 +161,7 @@ async function main() {
   console.log(
     failed === 0
       ? `${green(bold("PASS"))}  ${passed} passed`
-      : `${red(bold("FAIL"))}  ${passed} passed, ${failed} failed`
+      : `${red(bold("FAIL"))}  ${passed} passed, ${failed} failed`,
   );
   process.exit(failed ? 1 : 0);
 }

@@ -4,13 +4,13 @@ Coding agents: start here.
 
 ## Layout
 
-| Path | Role |
-|------|------|
-| `apps/*` | Deployable apps (only if scaffolded) |
-| `packages/*` | Shared libraries / CLI (only if scaffolded) |
-| `docs/` | End-user / project docs |
-| `maintainer/` | Control plane (phases, systems, agents, shipped, temp) |
-| `maintainer/temp/` | Scratch — **gitignored** |
+| Path               | Role                                                   |
+| ------------------ | ------------------------------------------------------ |
+| `apps/*`           | Deployable apps (only if scaffolded)                   |
+| `packages/*`       | Shared libraries / CLI (only if scaffolded)            |
+| `docs/`            | End-user / project docs                                |
+| `maintainer/`      | Control plane (phases, systems, agents, shipped, temp) |
+| `maintainer/temp/` | Scratch — **gitignored**                               |
 
 ## Rules
 

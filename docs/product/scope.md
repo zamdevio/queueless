@@ -25,8 +25,8 @@
 - Real-time queue updates over **SSE** (server → client)
 - Queue mutations over **HTTP** (Hono on the Worker)
 - **Durable Object** for live queue coordination per `queueId`
-- **D1** as the durable ticket / session / account store *(superseded — D1 was dropped by decision; live state is Durable-Object-only, see [`../architecture/overview.md`](../architecture/overview.md))*
-- Staff **accounts + roles** (operator vs admin — exact set TBD) *(superseded for the course MVP — operator PIN + signed session; see Management Pack change C-002)*
+- **D1** as the durable ticket / session / account store _(superseded — D1 was dropped by decision; live state is Durable-Object-only, see [`../architecture/overview.md`](../architecture/overview.md))_
+- Staff **accounts + roles** (operator vs admin — exact set TBD) _(superseded for the course MVP — operator PIN + signed session; see Management Pack change C-002)_
 - Customers prefer **anonymous tickets** (no customer accounts in MVP)
 - Rolling-average ETA from recent serves
 - **Multiple queues** addressed by `queueId` in the URL (not multi-counter)

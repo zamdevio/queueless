@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  getBoard,
-  subscribeToQueue,
   applyEvent,
-  errMessage,
   type Board,
+  counterServingTicket,
+  errMessage,
+  getBoard,
   type QueueEvent,
+  subscribeToQueue,
+  ticketLabel,
 } from "../lib/api";
 
-/** Read-only live board — good for a counter monitor. */
+/** Public display — now serving per counter. */
 export function BoardView({ queueId }: { queueId: string }) {
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +21,7 @@ export function BoardView({ queueId }: { queueId: string }) {
       setBoard(data);
       setError(null);
     } catch (err) {
-      setError(errMessage(err, "Could not load queue board."));
+      setError(errMessage(err, "Could not load public board."));
     }
   }, [queueId]);
 
@@ -31,6 +33,10 @@ export function BoardView({ queueId }: { queueId: string }) {
       await load();
       if (disposed) return;
       evtSource = subscribeToQueue(queueId, (event: QueueEvent) => {
+        if (event.event === "snapshot") {
+          setBoard(event.data);
+          return;
+        }
         setBoard((prev) => applyEvent(prev, event));
       });
     }
@@ -50,37 +56,46 @@ export function BoardView({ queueId }: { queueId: string }) {
     );
   }
 
-  const waiting = (board?.tickets || []).filter((t) => t.state === "waiting");
-  const nowServing = board?.nowServing ?? null;
-  /** Privacy default: numbers only unless the operator enables names on the board. */
+  const counters = board?.counters ?? [];
   const showNames = board?.settings?.showNamesOnBoard === true;
+  const branchName = board?.branchName ?? "District Service Centre";
 
   return (
-    <div className="board-view">
+    <div className="board-view board-multi">
       <div className="board-header">
-        <h1>Queue · {queueId}</h1>
-        <div className="board-now">
-          <span className="board-label">Now serving</span>
-          <span className="board-number">{nowServing ?? "—"}</span>
+        <div>
+          <h1>{branchName}</h1>
+          <p className="view-subtitle">Public counter display · {queueId}</p>
         </div>
       </div>
 
-      <div className="board-waiting">
-        <h2>Waiting</h2>
-        <div className="board-tickets">
-          {waiting.map((t) => (
-            <div key={t.id} className="board-ticket">
-              <span className="board-ticket-num">#{t.number}</span>
-              {showNames && t.name && <span className="board-ticket-name">{t.name}</span>}
+      <div className="board-counters-grid">
+        {counters.map((c) => {
+          const serving = board ? counterServingTicket(board, c.id) : null;
+          const serviceName =
+            board?.serviceTypes?.find((s) => s.id === c.serviceTypeId)?.name ?? c.serviceTypeId;
+          return (
+            <div className="board-counter-card" key={c.id}>
+              <div className="board-counter-head">
+                <span className="board-counter-label">{c.label}</span>
+                <span className="board-counter-service">{serviceName}</span>
+              </div>
+              <div className="board-counter-now">
+                <span className="board-label">Now serving</span>
+                <span className="board-number">
+                  {serving && serving.state === "called" ? ticketLabel(serving) : "—"}
+                </span>
+                {showNames && serving?.name && (
+                  <span className="board-ticket-name">{serving.name}</span>
+                )}
+              </div>
             </div>
-          ))}
-          {waiting.length === 0 && <p className="empty-row">No one waiting</p>}
-        </div>
+          );
+        })}
       </div>
 
       <div className="board-footer">
-        {waiting.length} waiting · updated live
-        {showNames ? " · names on" : " · numbers only"}
+        Live updates · {showNames ? "names visible" : "ticket numbers only"}
       </div>
     </div>
   );

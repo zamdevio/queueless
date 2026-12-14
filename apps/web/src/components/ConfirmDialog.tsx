@@ -58,7 +58,6 @@ export function ConfirmDialog({
             type="button"
             className={danger ? "btn-danger" : "btn-primary"}
             onClick={onConfirm}
-            autoFocus
           >
             {confirmLabel}
           </button>

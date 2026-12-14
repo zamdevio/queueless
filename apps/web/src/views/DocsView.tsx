@@ -1,14 +1,8 @@
 import { IconBook, IconGear, IconInfo } from "../components/Icons";
-import { CommandBlock, CollapsibleCommand, CopyButton } from "../components/SelectMenu";
+import { CollapsibleCommand, CommandBlock } from "../components/SelectMenu";
 import { getApiBase } from "../lib/api";
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="docs-section">
       <h2>{title}</h2>
@@ -32,9 +26,7 @@ function GuidePage() {
             Tap <strong>Join queue</strong> — you get an anonymous ticket number.
           </li>
           <li>Watch your position and the number being served.</li>
-          <li>
-            When your number is called, a dialog will appear — head to the counter.
-          </li>
+          <li>When your number is called, a dialog will appear — head to the counter.</li>
           <li>
             If plans change, tap <strong>Leave queue</strong> before you&apos;re called.
           </li>
@@ -49,8 +41,12 @@ function GuidePage() {
           <li>
             Set <strong>Max waiting</strong> if you need a capacity cap.
           </li>
-          <li>Use <strong>Call next</strong> to serve the next customer.</li>
-          <li>Skip or remove no-shows; <strong>Reset</strong> clears the whole queue.</li>
+          <li>
+            Use <strong>Call next</strong> to serve the next customer.
+          </li>
+          <li>
+            Skip or remove no-shows; <strong>Reset</strong> clears the whole queue.
+          </li>
           <li>Waiting rows show country, city, and browser hints when available.</li>
         </ol>
       </Section>
@@ -58,32 +54,31 @@ function GuidePage() {
       <Section title="Queue links">
         <p>
           Each service point uses its own queue id in the URL — for example{" "}
-          <code>/student/library</code> or <code>/operator/reception</code>. Create links
-          with any short id your staff will remember.
+          <code>/student/library</code> or <code>/operator/reception</code>. Create links with any
+          short id your staff will remember.
         </p>
       </Section>
 
       <Section title="Tickets &amp; reload">
         <p>
-          Each browser stores a private device id. If you join a queue and reload, your
-          ticket is restored. The same device cannot join the same queue twice while a
-          ticket is active.
+          Each browser stores a private device id. If you join a queue and reload, your ticket is
+          restored. The same device cannot join the same queue twice while a ticket is active.
         </p>
       </Section>
 
       <Section title="Rate limits">
         <p>
-          QueueLess rate-limits abuse per IP address (rolling 60-second window) via a
-          dedicated Rate Limit Durable Object:
+          QueueLess rate-limits abuse per IP address (rolling 60-second window) via a dedicated Rate
+          Limit Durable Object:
         </p>
         <ul>
           <li>
-            <strong>Operator login:</strong> 10 attempts / minute / IP — further attempts
-            get <code>429</code> with <code>Retry-After</code>.
+            <strong>Operator login:</strong> 10 attempts / minute / IP — further attempts get{" "}
+            <code>429</code> with <code>Retry-After</code>.
           </li>
           <li>
-            <strong>Join queue:</strong> 5 joins / minute / IP / queue — protects a single
-            queue from spam joins on one network.
+            <strong>Join queue:</strong> 5 joins / minute / IP / queue — protects a single queue
+            from spam joins on one network.
           </li>
         </ul>
         <p>
@@ -94,29 +89,27 @@ function GuidePage() {
 
       <Section title="CORS — why the backend might not work from this site">
         <p>
-          Browsers enforce a <strong>Cross-Origin Resource Sharing (CORS)</strong>{" "}
-          policy. When a website (origin) makes a request to a backend on a{" "}
-          <em>different</em> domain, the browser checks whether that backend explicitly
-          allows this website&apos;s domain.
+          Browsers enforce a <strong>Cross-Origin Resource Sharing (CORS)</strong> policy. When a
+          website (origin) makes a request to a backend on a <em>different</em> domain, the browser
+          checks whether that backend explicitly allows this website&apos;s domain.
         </p>
         <p>
           <strong>What this means in practice:</strong>
         </p>
         <ul>
           <li>
-            The Worker must list this site&apos;s origin in{" "}
-            <code>ALLOWED_ORIGINS</code> (in <code>apps/worker/wrangler.jsonc</code>{" "}
-            <code>vars</code>, or via a Worker secret).
+            The Worker must list this site&apos;s origin in <code>ALLOWED_ORIGINS</code> (in{" "}
+            <code>apps/worker/wrangler.jsonc</code> <code>vars</code>, or via a Worker secret).
           </li>
           <li>
-            If the backend is not allowed, the browser blocks the response entirely.
-            The request may fail with a generic <em>Failed to fetch</em> / network
-            error — you won&apos;t see a normal HTTP status.
+            If the backend is not allowed, the browser blocks the response entirely. The request may
+            fail with a generic <em>Failed to fetch</em> / network error — you won&apos;t see a
+            normal HTTP status.
           </li>
           <li>
             Local dev defaults to <code>http://localhost:5173</code> →{" "}
-            <code>http://localhost:8787</code>. When you deploy the SPA elsewhere, add
-            that Pages URL to the Worker&apos;s allow-list.
+            <code>http://localhost:8787</code>. When you deploy the SPA elsewhere, add that Pages
+            URL to the Worker&apos;s allow-list.
           </li>
         </ul>
         <p>
@@ -124,9 +117,9 @@ function GuidePage() {
           <code className="docs-api-base">{getApiBase()}</code>
         </p>
         <p>
-          If calls fail, compare that URL with your Worker deployment, and confirm the
-          Worker&apos;s <code>ALLOWED_ORIGINS</code> includes this site&apos;s origin.
-          See <a href="/docs/development">Development</a> for how to set these values.
+          If calls fail, compare that URL with your Worker deployment, and confirm the Worker&apos;s{" "}
+          <code>ALLOWED_ORIGINS</code> includes this site&apos;s origin. See{" "}
+          <a href="/docs/development">Development</a> for how to set these values.
         </p>
       </Section>
     </div>
@@ -167,27 +160,21 @@ function DevelopmentPage() {
       <Section title="How the system works">
         <ol>
           <li>Browser calls the Worker over HTTPS.</li>
-          <li>
-            Queue mutations are serialized in one Durable Object per queue id.
-          </li>
+          <li>Queue mutations are serialized in one Durable Object per queue id.</li>
           <li>The DO broadcasts SSE events to waiting browsers and operators.</li>
-          <li>
-            Join metadata (UA, CF country/city, hashed IP) is stored on the ticket.
-          </li>
+          <li>Join metadata (UA, CF country/city, hashed IP) is stored on the ticket.</li>
         </ol>
       </Section>
 
       <Section title="Environment configuration">
-        <p>
-          Each app reads its config from env — no hardcoded hosts in source.
-        </p>
+        <p>Each app reads its config from env — no hardcoded hosts in source.</p>
         <p>
           <strong>Web SPA</strong> (<code>apps/web</code>):
         </p>
         <ul>
           <li>
-            <code>VITE_API_URL</code> — Worker base URL (default{" "}
-            <code>http://localhost:8787</code> for local wrangler dev).
+            <code>VITE_API_URL</code> — Worker base URL (default <code>http://localhost:8787</code>{" "}
+            for local wrangler dev).
           </li>
           <li>
             Copy <code>apps/web/.env.example</code> → <code>.env</code> or{" "}
@@ -199,17 +186,16 @@ function DevelopmentPage() {
         </p>
         <ul>
           <li>
-            <code>ALLOWED_ORIGINS</code> — comma-separated origins allowed by CORS
-            (in <code>wrangler.jsonc</code> <code>vars</code>).
+            <code>ALLOWED_ORIGINS</code> — comma-separated origins allowed by CORS (in{" "}
+            <code>wrangler.jsonc</code> <code>vars</code>).
           </li>
           <li>
-            <code>ENVIRONMENT</code> — e.g. <code>development</code> /{" "}
-            <code>production</code>.
+            <code>ENVIRONMENT</code> — e.g. <code>development</code> / <code>production</code>.
           </li>
           <li>
-            Secrets (not in wrangler.jsonc): copy{" "}
-            <code>.dev.vars.example</code> → <code>.dev.vars</code> for local, or{" "}
-            <code>wrangler secret put OPERATOR_PIN</code> for production.
+            Secrets (not in wrangler.jsonc): copy <code>.dev.vars.example</code> →{" "}
+            <code>.dev.vars</code> for local, or <code>wrangler secret put OPERATOR_PIN</code> for
+            production.
           </li>
         </ul>
       </Section>
@@ -223,8 +209,8 @@ function DevelopmentPage() {
         </p>
         <p>
           <strong>Free Cloudflare tier only.</strong> No D1, R2, KV, or external database.
-          Resources: <strong>Workers</strong> (API + Durable Objects) +{" "}
-          <strong>Pages</strong> (SPA) + one secret <code>OPERATOR_PIN</code>.
+          Resources: <strong>Workers</strong> (API + Durable Objects) + <strong>Pages</strong> (SPA)
+          + one secret <code>OPERATOR_PIN</code>.
         </p>
 
         <h3>1. Setup (from git to ready repo)</h3>
@@ -258,12 +244,11 @@ pnpm web:dev       # SPA :5173`}
             <code>VITE_API_URL=https://YOUR-WORKER.workers.dev</code>
           </li>
           <li>
-            <code>apps/worker/wrangler.jsonc</code> →{" "}
-            <code>ALLOWED_ORIGINS</code> includes your Pages URL
+            <code>apps/worker/wrangler.jsonc</code> → <code>ALLOWED_ORIGINS</code> includes your
+            Pages URL
           </li>
           <li>
-            <code>wrangler login</code> (or{" "}
-            <code>CLOUDFLARE_API_TOKEN</code>) on the free account
+            <code>wrangler login</code> (or <code>CLOUDFLARE_API_TOKEN</code>) on the free account
           </li>
         </ul>
         <CommandBlock
@@ -302,36 +287,34 @@ Notes:
         <p>Each phase was a focused slice in the course project.</p>
         <ol>
           <li>
-            <strong>Initiation — Scaffold &amp; docs:</strong> pnpm workspace, docs
-            split (course vs product), maintainer control plane, Durable Objects
-            wired, health gates (typecheck/test/build).
+            <strong>Initiation — Scaffold &amp; docs:</strong> pnpm workspace, docs split (course vs
+            product), maintainer control plane, Durable Objects wired, health gates
+            (typecheck/test/build).
           </li>
           <li>
-            <strong>Planning — Architecture:</strong> locked decisions (DO per queue,
-            SSE + HTTP, PIN auth, <code>queueId</code> URLs, capacity limits, ticket
-            meta). Focus max-3 discipline in <code>maintainer/phases/focus.md</code>.
+            <strong>Planning — Architecture:</strong> locked decisions (DO per queue, SSE + HTTP,
+            PIN auth, <code>queueId</code> URLs, capacity limits, ticket meta). Focus max-3
+            discipline in <code>maintainer/phases/focus.md</code>.
           </li>
           <li>
-            <strong>Design &amp; Development — Queue core:</strong>{" "}
-            <code>QueueDO</code> (join/call-next/skip/remove/reset/settings), SSE board,
-            Hono routes, CORS from config, operator PIN auth with rate limit + signed
-            session, ticket meta (UA / CF country / hashed IP), sonner toasts, call
-            dialog, Docs pages, PWA (install / installed / open).
+            <strong>Design &amp; Development — Queue core:</strong> <code>QueueDO</code>{" "}
+            (join/call-next/skip/remove/reset/settings), SSE board, Hono routes, CORS from config,
+            operator PIN auth with rate limit + signed session, ticket meta (UA / CF country /
+            hashed IP), sonner toasts, call dialog, Docs pages, PWA (install / installed / open).
           </li>
           <li>
-            <strong>Testing &amp; Assurance:</strong> Vitest for worker routes, typecheck
-            + build + knip gates, manual E2E (customer join → operator call-next →
-            dialog).
+            <strong>Testing &amp; Assurance:</strong> Vitest for worker routes, typecheck + build +
+            knip gates, manual E2E (customer join → operator call-next → dialog).
           </li>
           <li>
-            <strong>Deployment:</strong> Worker + Durable Objects on Cloudflare
-            (free tier), Pages for the SPA, secrets via{" "}
-            <code>wrangler secret put</code>, CORS allow-list per environment.
+            <strong>Deployment:</strong> Worker + Durable Objects on Cloudflare (free tier), Pages
+            for the SPA, secrets via <code>wrangler secret put</code>, CORS allow-list per
+            environment.
           </li>
           <li>
-            <strong>Operations &amp; Improvement:</strong> course Management Pack
-            (charter, backlog, risks, milestones), README + in-app docs for strangers
-            to redeploy, iterative UX and auth fixes.
+            <strong>Operations &amp; Improvement:</strong> course Management Pack (charter, backlog,
+            risks, milestones), README + in-app docs for strangers to redeploy, iterative UX and
+            auth fixes.
           </li>
         </ol>
       </Section>
@@ -348,9 +331,9 @@ function AboutPage() {
       </div>
 
       <p>
-        QueueLess is a lightweight digital queue for campus services, clinics, and small
-        businesses. Customers join from a phone, watch their place in line, and get
-        called when it&apos;s their turn — staff run a simple operator dashboard.
+        QueueLess is a lightweight digital queue for campus services, clinics, and small businesses.
+        Customers join from a phone, watch their place in line, and get called when it&apos;s their
+        turn — staff run a simple operator dashboard.
       </p>
 
       <Section title="Design goals">
@@ -373,16 +356,12 @@ function AboutPage() {
 
       <Section title="Project">
         <p>
-          Built for a Software Management course idea, then developed as a real usable
-          system on Cloudflare Workers, Durable Objects, and a React SPA.
+          Built for a Software Management course idea, then developed as a real usable system on
+          Cloudflare Workers, Durable Objects, and a React SPA.
         </p>
         <p>
           Source:{" "}
-          <a
-            href="https://github.com/zamdevio/queueless"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href="https://github.com/zamdevio/queueless" target="_blank" rel="noreferrer">
             github.com/zamdevio/queueless
           </a>
         </p>
@@ -391,11 +370,7 @@ function AboutPage() {
   );
 }
 
-export function DocsView({
-  page,
-}: {
-  page: "guide" | "development" | "about";
-}) {
+export function DocsView({ page }: { page: "guide" | "development" | "about" }) {
   if (page === "guide") return <GuidePage />;
   if (page === "development") return <DevelopmentPage />;
   return <AboutPage />;

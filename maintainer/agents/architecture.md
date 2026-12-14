@@ -22,12 +22,12 @@ QueueLess/
 
 ## 2. Boundaries
 
-| Layer | Path | Owns |
-|-------|------|------|
-| SPA | `apps/web` | UI, client routing, calling the worker API |
-| API | `apps/worker` | HTTP API, Hono, Durable Objects, auth, CORS |
-| Docs | `docs/` | Course + product + architecture (end-user tone) |
-| Control plane | `maintainer/` | Focus, systems maps, agent rules |
+| Layer         | Path          | Owns                                            |
+| ------------- | ------------- | ----------------------------------------------- |
+| SPA           | `apps/web`    | UI, client routing, calling the worker API      |
+| API           | `apps/worker` | HTTP API, Hono, Durable Objects, auth, CORS     |
+| Docs          | `docs/`       | Course + product + architecture (end-user tone) |
+| Control plane | `maintainer/` | Focus, systems maps, agent rules                |
 
 - Customer vs operator UX share one SPA; routes/components stay separated.
 - Queue domain logic lives in `QueueDO` on the worker — not in the browser.
@@ -58,15 +58,15 @@ Details: [`../../docs/architecture/overview.md`](../../docs/architecture/overvie
 
 ## 4. Where new code goes
 
-| Change | Land in |
-|--------|---------|
-| Customer / operator UI | `apps/web/src/…` |
-| HTTP routes / queue API | `apps/worker/src/routes/…` |
-| Queue domain | `apps/worker/src/do/QueueDO.ts` |
-| Login rate limit | `apps/worker/src/do/RateLimitDO.ts` |
-| Subsystem maps | `maintainer/systems/<name>.md` |
-| Sprint focus | `maintainer/phases/focus.md` |
-| Course / product narrative | `docs/course/…`, `docs/product/…` |
+| Change                     | Land in                             |
+| -------------------------- | ----------------------------------- |
+| Customer / operator UI     | `apps/web/src/…`                    |
+| HTTP routes / queue API    | `apps/worker/src/routes/…`          |
+| Queue domain               | `apps/worker/src/do/QueueDO.ts`     |
+| Login rate limit           | `apps/worker/src/do/RateLimitDO.ts` |
+| Subsystem maps             | `maintainer/systems/<name>.md`      |
+| Sprint focus               | `maintainer/phases/focus.md`        |
+| Course / product narrative | `docs/course/…`, `docs/product/…`   |
 
 ---
 

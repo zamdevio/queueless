@@ -10,17 +10,17 @@
 
 **Build order (user-confirmed 2026-10-07):** A → B → C → Management Pack → worker origin hide.
 
-| Priority | Vertical | Notes |
-|----------|----------|-------|
-| 1 | Add-ons slices | [`add-ons.md`](./add-ons.md) — **A + B + C shipped** |
-| 2 | Course pack | Submission-ready: [`../../docs/course/submit/management-pack.md`](../../docs/course/submit/management-pack.md) — convert to PDF and hand in before 31/10/26 |
-| 3 | Deploy polish | **Done in repo** — worker `/` hides ALLOWED_ORIGINS; ENV=production; LICENSE MIT + README badges |
+| Priority | Vertical       | Notes                                                                                                                                                       |
+| -------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | Add-ons slices | [`add-ons.md`](./add-ons.md) — **A + B + C shipped**                                                                                                        |
+| 2        | Course pack    | Submission-ready: [`../../docs/course/submit/management-pack.md`](../../docs/course/submit/management-pack.md) — convert to PDF and hand in before 31/10/26 |
+| 3        | Deploy polish  | **Done in repo** — worker `/` hides ALLOWED_ORIGINS; ENV=production; LICENSE MIT + README badges                                                            |
 
 ## Queued — do not start
 
-| # | Item | Why parked |
-|---|------|------------|
-| 1 | Full RBAC / accounts | Skipped for course MVP |
+| #   | Item                 | Why parked             |
+| --- | -------------------- | ---------------------- |
+| 1   | Full RBAC / accounts | Skipped for course MVP |
 
 ## Shipped this round
 

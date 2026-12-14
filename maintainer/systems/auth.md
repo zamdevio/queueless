@@ -11,10 +11,10 @@
 
 ## Secrets
 
-| Name | Where |
-|------|--------|
-| `OPERATOR_PIN` | `wrangler secret put OPERATOR_PIN` · local `apps/worker/.dev.vars` |
-| `SESSION_SECRET` | optional; falls back to PIN-derived key |
+| Name             | Where                                                              |
+| ---------------- | ------------------------------------------------------------------ |
+| `OPERATOR_PIN`   | `wrangler secret put OPERATOR_PIN` · local `apps/worker/.dev.vars` |
+| `SESSION_SECRET` | optional; falls back to PIN-derived key                            |
 
 ## Rate limit (DO-backed)
 

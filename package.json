@@ -9,8 +9,12 @@
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
     "knip": "knip",
-    "test:policies": "node --experimental-strip-types scripts/test-worker-policies.ts",
+    "madge": "madge --circular --extensions ts,tsx apps/worker/src apps/web/src packages/shared/src",
+    "check": "bash maintainer/scripts/check.sh",
+    "test:policies": "node --experimental-strip-types maintainer/scripts/test-worker-policies.ts",
     "web:dev": "pnpm --filter @queueless/web dev",
     "web:build": "pnpm --filter @queueless/web build",
     "web:preview": "pnpm --filter @queueless/web preview",
@@ -20,7 +24,10 @@
     "worker:typecheck": "pnpm --filter @queueless/worker typecheck"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
     "knip": "^6.12.0",
+    "madge": "^8.0.0",
+    "playwright": "^1.49.1",
     "typescript": "^5.8.3"
   },
   "engines": {

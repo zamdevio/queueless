@@ -12,9 +12,11 @@ const mockQueueDO = {
 const mockRateDO = {
   idFromName: vi.fn().mockReturnValue("rate-id"),
   get: vi.fn().mockReturnValue({
-    fetch: vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ limited: false, retryAfterSec: 0, remaining: 10 }))
-    ),
+    fetch: vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ limited: false, retryAfterSec: 0, remaining: 10 })),
+      ),
   }),
 };
 
@@ -41,7 +43,7 @@ describe("worker scaffold", () => {
 
     const res = await app.fetch(
       new Request("http://localhost/api/queue/demo/join", { method: "POST" }),
-      env
+      env,
     );
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toMatchObject({ id: "t1", number: 1 });
