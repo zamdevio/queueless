@@ -2,30 +2,23 @@
 
 ## What it is
 
-QueueLess is a lightweight **digital queue management** system. It replaces uncertain physical waiting with a ticket you can watch on your phone.
+QueueLess is a walk-in digital queue for public service counters. A citizen scans a QR code, chooses a service and gets a ticket on their phone, then waits anywhere nearby instead of watching the hall display.
 
 ## Problem
 
-People waste time standing in line without knowing their place or wait. Staff manage order with fragile, non-shared tools.
+At a busy service centre, a citizen takes a paper number and has to stay in the hall because the display is the only place to see the queue. Nobody can tell how long the wait will be. Officers cannot easily see how long each line is.
 
 ## Who it serves
 
-- **Customers / visitors** — join, monitor, get called.
-- **Operators / staff** — run the live queue at the service point.
-- **Small venues** — campus services, clinics desks, small retail/food counters, similar one-line flows.
+- **Walk-in citizens**, including older people and people without a smartphone (assisted-join tablet).
+- **Counter officers** at Counters 1–4.
+- **The floor supervisor**, who watches the lines and switches to paper if the system fails.
+- **Centre IT**, who sets up the board, tablet and QR posters.
 
-## Intended experience
+## Principles
 
-**Customer:** scan or open link → join → get number → see position, now-serving, ETA → updates → served or leave.
+- No personal data: the citizen is never asked who they are.
+- One tap to join; large numbers; BM and English.
+- The paper system stays available as a fallback.
 
-**Operator:** open dashboard → see queue → call next → skip/remove when needed → basic stats → reset/end when the session is done.
-
-## Product goals
-
-1. Simplicity — minutes to understand, not a training manual.
-2. Fast interaction — join and call-next feel instant.
-3. Correct shared queue state under concurrent joins and serves.
-4. Low operational complexity for small teams.
-5. Privacy-conscious by default (anonymous tickets).
-6. Small-business / campus usable without heavy setup.
-7. Reliable enough to become a portfolio-quality project later — while keeping the MVP small.
+See [`../project-plan.md`](../project-plan.md) for the full plan.

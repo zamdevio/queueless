@@ -1,60 +1,23 @@
-# Scope — QueueLess
+# Scope — Release 1 (prototype)
 
-## MVP (in scope)
+## In scope (implemented)
 
-### Customer
+- QR join for services A (Licence & permit renewal), B (Payments & bills), C (General enquiries).
+- Ticket on the phone with live position, now serving and ETA (labelled "estimate" until 5 service times exist).
+- Near-turn alert at 3 ahead (banner, sound, vibration) — change CR-01.
+- Full-screen call alert with the counter number; recall repeats it.
+- Officer dashboard: PIN sign-in, choose counter, Call next, Recall, Skip, No-show (after 2 recalls), Serve, requeue missed tickets.
+- Hall board: now serving at Counters 1–4, last 5 calls, next in line, join QR, BM · EN.
+- Assisted-join tablet for citizens without a phone.
+- Served screen with an exit-survey link (placeholder page; collects nothing).
+- Supervisor: daily summary CSV (counts only), paper-fallback switch.
+- Light, dark and system themes on every page (header switch); layouts fill wide screens and stay compact on phones (320 px and up).
+- Privacy controls: token tickets, HMAC IP pseudonyms, end-of-day deletion, hashed PINs, 4 h sessions.
 
-- Join a queue
-- Receive a queue number
-- View position in line
-- View currently serving number
-- View estimated waiting time (simple heuristic OK)
-- Leave / cancel when appropriate
+## Out of scope (Release 1)
 
-### Operator
+- SMS or push notifications (deferred to Release 2 by CR-01).
+- Accounts, appointments, payments, identity checks.
+- More than one centre; admin console; integration with agency systems.
 
-- View the active queue
-- Call next customer
-- Skip a customer
-- Remove / cancel a queue entry
-- Reset / end the queue session
-- Basic queue statistics (counts, optional average wait)
-
-### System
-
-- Real-time queue updates over **SSE** (server → client)
-- Queue mutations over **HTTP** (Hono on the Worker)
-- **Durable Object** for live queue coordination per `queueId`
-- **D1** as the durable ticket / session / account store *(superseded — D1 was dropped by decision; live state is Durable-Object-only, see [`../architecture/overview.md`](../architecture/overview.md))*
-- Staff **accounts + roles** (operator vs admin — exact set TBD) *(superseded for the course MVP — operator PIN + signed session; see Management Pack change C-002)*
-- Customers prefer **anonymous tickets** (no customer accounts in MVP)
-- Rolling-average ETA from recent serves
-- **Multiple queues** addressed by `queueId` in the URL (not multi-counter)
-- Basic validation, error handling, rate limiting / abuse protection
-- Clear separation of customer vs operator surfaces
-
-## Explicitly out of scope (MVP)
-
-- Multi-business SaaS onboarding and billing
-- Customer accounts / collecting names, phones, or other customer PII by default
-- Multiple locations with org hierarchy
-- Multiple counters per queue (one line per `queueId` is enough for MVP)
-- Advanced analytics warehouses
-- Native mobile apps
-- Payment integration
-- Guaranteed SMS/push notification providers
-- Perfect ML wait-time prediction
-
-## Future / stretch (parked)
-
-- Multiple counters within a venue
-- Historical analytics beyond rolling ETA inputs
-- Notifications (web push / other)
-- QR-code generation helpers
-- Queue capacity limits (productized)
-- Operational monitoring and audit events
-- Multi-location support
-- Accessibility and localization depth
-- Production hardening beyond MVP needs
-
-Promote stretch items only via `maintainer/phases/focus.md` when an MVP Focus slot frees.
+See [`../limitations-and-next-steps.md`](../limitations-and-next-steps.md).

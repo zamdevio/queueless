@@ -1,81 +1,39 @@
 # Architecture — QueueLess
 
-Contributor map of **what exists today**. Product intent lives in `docs/`.
-
----
+Contributor map of **what exists today**. Product and design narrative: [`../../docs/architecture/overview.md`](../../docs/architecture/overview.md).
 
 ## 1. Package topology
 
 ```text
-QueueLess/
+queueless/
   apps/
-    web/          # @queueless/web — Vite + React SPA
-    worker/       # @queueless/worker — Cloudflare Worker + Hono + Durable Objects
-  docs/           # Course, product, architecture
-  maintainer/     # Control plane (phases, systems, agents, shipped)
-  AGENT.md        # Agent entry
+    web/          # @queueless/web — Vite + React SPA (Pages: thequeueless)
+    worker/       # @queueless/worker — Hono + QueueDO + RateLimitDO (Worker: queueless)
+  packages/
+    core/         # @queueless/core — engine, ETA, status, validate, types (no I/O)
+  docs/           # plan, privacy, architecture, testing, limitations, assets/spm
+  maintainer/     # phases, systems, agents, shipped, scripts, temp
 ```
-
-**Not scaffolded:** `packages/*`.
-
----
 
 ## 2. Boundaries
 
 | Layer | Path | Owns |
 |-------|------|------|
-| SPA | `apps/web` | UI, client routing, calling the worker API |
-| API | `apps/worker` | HTTP API, Hono, Durable Objects, auth, CORS |
-| Docs | `docs/` | Course + product + architecture (end-user tone) |
-| Control plane | `maintainer/` | Focus, systems maps, agent rules |
+| Domain | `packages/core/src` | All queue rules: join, call, recall, skip, no-show, serve, ETA, aggregates, validation |
+| API | `apps/worker/src/routes`, `src/index.ts` | HTTP shape, auth, CORS, headers, body limit |
+| State | `apps/worker/src/do` | One QueueDO per branch (state + SSE + midnight alarm); RateLimitDO (memory only) |
+| Crypto | `apps/worker/src/lib` | PBKDF2 PINs, HMAC sessions, IP pseudonyms, constant-time compare |
+| UI | `apps/web/src` | Views, router, SSE hook, BM/EN strings, storage of the citizen's own token |
 
-- Customer vs operator UX share one SPA; routes/components stay separated.
-- Queue domain logic lives in `QueueDO` on the worker — not in the browser.
-- `maintainer/temp/` is scratch and gitignored.
+Imports flow one way: web → core, worker → core. `pnpm madge` blocks cycles; `pnpm knip` blocks dead files and exports.
 
----
+## 3. Where code goes
 
-## 3. Runtime (decided)
+- A new queue rule → `packages/core/src/engine.ts` + a tagged test in `engine.test.ts`.
+- A new endpoint → `apps/worker/src/routes/branch.ts`, validator in `packages/core/src/validate.ts`, test in `apps/worker/src/app.test.ts`.
+- A new screen → `apps/web/src/views`, route in `App.tsx`, strings in `lib/i18n.ts`.
+- Scripts → `maintainer/scripts/` (auto-listed as Knip entries).
 
-```text
-Browser (apps/web)
-    │  HTTPS (mutations) + SSE (live board)
-    ▼
-Worker + Hono (apps/worker)
-    ├── QueueDO per queueId     — live queue + SSE fan-out
-    └── RateLimitDO             — per-IP operator login limiter
-```
+## 4. Gates
 
-- **No D1 / no external DB.** All live state is in Durable Objects.
-- **Auth:** operator PIN → signed session (Bearer + cookie).
-- **CORS:** `ALLOWED_ORIGINS` from `wrangler.jsonc` vars.
-- **Updates:** SSE; mutations stay on HTTP.
-- **Queue shape:** multi-queue via `queueId` in URL (default UI queue `main`).
-
-Details: [`../../docs/architecture/overview.md`](../../docs/architecture/overview.md).
-
----
-
-## 4. Where new code goes
-
-| Change | Land in |
-|--------|---------|
-| Customer / operator UI | `apps/web/src/…` |
-| HTTP routes / queue API | `apps/worker/src/routes/…` |
-| Queue domain | `apps/worker/src/do/QueueDO.ts` |
-| Login rate limit | `apps/worker/src/do/RateLimitDO.ts` |
-| Subsystem maps | `maintainer/systems/<name>.md` |
-| Sprint focus | `maintainer/phases/focus.md` |
-| Course / product narrative | `docs/course/…`, `docs/product/…` |
-
----
-
-## 5. Health gates
-
-```bash
-pnpm i
-pnpm typecheck
-pnpm test
-pnpm knip
-pnpm build
-```
+`pnpm check` (typecheck → lint → build → test → knip → madge). Browser journey: `pnpm e2e`. AC table: `pnpm ac:report`.

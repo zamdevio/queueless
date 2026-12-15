@@ -1,22 +1,16 @@
 # Worker
 
-Surface: `apps/worker` (`@queueless/worker`).
+Surface: `apps/worker` (`@queueless/worker`), Worker name `queueless` (workers.dev, no routes).
 
-- **Runtime:** Cloudflare Workers + **Hono**
-- **Queue:** `QueueDO` per `queueId` (join/call/skip/remove/reset/settings + SSE + rolling ETA stats)
-- **Rate limit:** `RateLimitDO` — per-IP login failures (10 / 60s), DO storage
-- **Auth:** PIN login → Bearer token + `SameSite=None` cookie
-- **CORS:** `ALLOWED_ORIGINS` from `wrangler.jsonc` `vars` (comma-separated)
-- **Env secrets:** `.dev.vars` local / `wrangler secret put` prod
-- **Database:** **None** — Durable Objects only (D1 removed)
+- **Runtime:** Cloudflare Workers + Hono; DO RPC methods.
+- **QueueDO:** one per branch — state, SSE fan-out, idempotent actions, midnight alarm.
+- **RateLimitDO:** one instance (`rate-limits-v2`), in-memory windows keyed by daily HMAC IP pseudonyms; purges legacy on-disk data.
+- **Hardening:** security headers, exact-origin CORS, 2 KB body limit, JSON errors.
+- **Database:** none — Durable Objects only.
 
 ## Config
 
 | Key | Where | Purpose |
-|-----|--------|---------|
-| `ALLOWED_ORIGINS` | `wrangler.jsonc` vars | CORS allow-list (SPA origin) |
-| `ENVIRONMENT` | `wrangler.jsonc` vars | `development` / `production` |
-| `OPERATOR_PIN` | secret / `.dev.vars` | Operator login |
-| `SESSION_SECRET` | secret optional | HMAC key |
-
-No hardcoded origin lists in source — worker reads env at runtime.
+|-----|-------|---------|
+| `ALLOWED_ORIGINS` | `wrangler.jsonc` vars (prod: `https://thequeueless.pages.dev`); `.dev.vars` locally | CORS allowlist |
+| `OPERATOR_PIN_HASHES`, `SESSION_SECRET`, `RATE_LIMIT_SECRET` | secrets | See [`auth.md`](./auth.md) |

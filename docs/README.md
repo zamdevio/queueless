@@ -1,13 +1,13 @@
-# Docs — QueueLess
+# Docs
 
-Public / product documentation.
-
-| Area | Path |
-|------|------|
-| Course | [`course/`](./course/) — [Management Pack notes](./course/management-pack.md) · Assignment 1 idea proposal · [`course/submit/`](./course/submit/) — submission-ready pack, Idea Studio entry, tracker note |
-| Product | [`product/`](./product/) — purpose, scope, policies |
-| Architecture | [`architecture/`](./architecture/) — intended design |
-
-**In-app docs:** Guide · Development · About — SPA under `/docs/*`.
-
-**Operator demo:** visitors can open `/operator/{queue}` for a full layout preview; PIN unlocks real backend actions.
+| Page | What it covers |
+|------|----------------|
+| [Project plan](./project-plan.md) | BIC2263 plan summary, PDFs, slides, charts, Google Doc and Slides links |
+| [Privacy and security](./privacy-and-security.md) | What the server sees and does not see, IP handling, retention, threat model |
+| [Architecture](./architecture/overview.md) | Components, data flow, API, storage |
+| [Testing](./testing.md) | AC1–AC9 → test → result (generated) |
+| [Screenshots](./screenshots.md) | Join, ticket, officer and board pages in light and dark, phone and desktop |
+| [Limitations and next steps](./limitations-and-next-steps.md) | What the prototype does not do yet |
+| [Product purpose](./product/purpose.md) · [Scope](./product/scope.md) | Who it is for and what Release 1 covers |
+| [`assets/spm/`](./assets/spm/) | Plan, slides and submission PDFs; schedule and cost charts |
+| [`course/`](./course/) | Historical BIC2263 Assignment 1 material from Oct 2026 (campus version). Not updated. |

@@ -1,18 +1,11 @@
 # Web
 
-Surface: `apps/web` (`@queueless/web`).
+Surface: `apps/web` (`@queueless/web`), deployed to Pages project `thequeueless`.
 
-- React + Vite SPA; default queue **`main`**
-- API base: **`VITE_API_URL`** from env (default `http://localhost:8787` for local wrangler)
-- Icons: inline SVG components (`src/components/Icons.tsx`)
-- PWA: Install / Installed / **Open app** (when installed but running in a browser tab)
-- In-app docs: Guide (incl. CORS) · Development (deploy + phases) · About
-
-## Env
-
-```bash
-# apps/web/.env or .env.production
-VITE_API_URL=https://queueless.zamdevio.workers.dev
-```
-
-No hardcoded worker hosts in `src/lib/api.ts`.
+- React 18 + Vite; small pushState router (`src/lib/router.tsx`).
+- Routes: `/`, `/privacy`, `/survey`, `/b/:id`, `/b/:id/ticket`, `/b/:id/counter`, `/b/:id/board`, `/b/:id/kiosk`.
+- API base: `VITE_API_URL`; production default `https://queueless.zamdevio.workers.dev`.
+- Live data: `useBoard` (SSE with backoff, live/reconnecting badge).
+- Storage: citizen ticket token in `localStorage`; operator session in `sessionStorage`; language choice in `localStorage`.
+- Headers: `public/_headers` (strict CSP, no inline scripts, `connect-src` = Worker only).
+- `public/sw.js` unregisters the old PWA service worker.
