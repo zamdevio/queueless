@@ -1,26 +1,36 @@
 {
   "name": "queueless",
   "private": true,
-  "version": "0.0.0",
-  "description": "QueueLess — digital queue management",
+  "version": "0.2.0",
+  "description": "QueueLess: privacy-first walk-in queues for public service counters",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.5.1",
   "scripts": {
+    "check": "node maintainer/scripts/check.mjs",
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
     "test": "pnpm -r --if-present run test",
     "knip": "knip",
-    "test:policies": "node --experimental-strip-types scripts/test-worker-policies.ts",
+    "madge": "madge --circular --extensions ts,tsx --ts-config tsconfig.base.json apps/web/src apps/worker/src packages/core/src",
+    "e2e": "node maintainer/scripts/e2e-journey.mjs",
+    "ac:report": "node maintainer/scripts/ac-report.mjs",
+    "hash-pin": "node maintainer/scripts/hash-pin.mjs",
+    "dev": "node maintainer/scripts/dev.mjs",
     "web:dev": "pnpm --filter @queueless/web dev",
     "web:build": "pnpm --filter @queueless/web build",
-    "web:preview": "pnpm --filter @queueless/web preview",
     "web:deploy": "pnpm --filter @queueless/web run deploy",
     "worker:dev": "pnpm --filter @queueless/worker dev",
-    "worker:deploy": "pnpm --filter @queueless/worker run deploy",
-    "worker:typecheck": "pnpm --filter @queueless/worker typecheck"
+    "worker:deploy": "pnpm --filter @queueless/worker run deploy"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.2.0",
     "knip": "^6.12.0",
+    "madge": "^8.0.0",
+    "playwright-core": "^1.50.0",
     "typescript": "^5.8.3"
   },
   "engines": {
