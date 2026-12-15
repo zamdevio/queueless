@@ -10,7 +10,7 @@ The prototype is a working demonstration of the plan's core journey. It is not a
 - **Not load-tested at pilot scale.** The plan's load test (100 joins in 10 minutes, 60 SSE connections, p95 under 5 s) has not been run. One Durable Object per branch is the single writer, which is simple and consistent but a hard ceiling per centre.
 - **Rate limiting is per network.** Many citizens on the centre's Wi-Fi share one IP, so the plan's 5 joins/min limit may need tuning after the WP1 site survey.
 - **No accessibility audit with real users** and no UAT with real officers. Contrast was designed to WCAG AA and checked by hand, not audited.
-- **BM/EN copy** covers the citizen screens and the board. The operator dashboard is English only, and the BM text has not been reviewed by a native editor.
+- **BM/EN copy** now covers every screen, including the operator dashboard, through the i18n catalogs ([i18n.md](./i18n.md)). The BM text has not been reviewed by a native editor.
 - **Sessions cannot be revoked** before they expire (4 h). There is no admin console, multi-centre management or PIN rotation UI.
 - **Exit survey** is a placeholder page; the prototype collects no answers.
 - **Daily summary** holds counts for the last 31 days in the branch's Durable Object. There is no separate analytics store, by design.

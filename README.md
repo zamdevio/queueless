@@ -36,7 +36,7 @@
 | Walk-in citizen | Live position, now serving, ETA, near-turn alert, full-screen call | `/b/dsc-demo/ticket` |
 | Counter officer | PIN sign-in, choose counter, Call next · Recall · Skip · No-show · Serve | `/b/dsc-demo/counter` |
 | Floor supervisor | Daily summary CSV, paper-fallback switch (on the counter screen) | `/b/dsc-demo/counter` |
-| Hall display | Now serving per counter, last 5 calls, next in line, join QR (BM · EN) | `/b/dsc-demo/board` |
+| Hall display | Now serving per counter, last 5 calls, next in line, join QR | `/b/dsc-demo/board` |
 | Citizen without a phone | Assisted-join tablet run by staff | `/b/dsc-demo/kiosk` |
 
 Services: **A** Licence & permit renewal · **B** Payments & bills · **C** General enquiries. Counters 1–4.
@@ -44,6 +44,10 @@ Services: **A** Licence & permit renewal · **B** Payments & bills · **C** Gene
 ## Screenshots
 
 Light, dark or follow the device (default), switched from the header on every page, including the hall board. More in [docs/screenshots.md](./docs/screenshots.md).
+
+## Languages
+
+Every screen is available in English and Bahasa Melayu. On a first visit the site follows the browser language (Malay or Indonesian gives BM, otherwise English); the flag switcher in the header saves a choice on the device. The language is never sent to the server. Details: [docs/i18n.md](./docs/i18n.md).
 
 | Hall board (light) | Hall board (dark) |
 |---|---|
@@ -97,7 +101,7 @@ Names are fixed: Pages project `thequeueless`, Worker `queueless` (no routes).
 ## Layout
 
 ```text
-apps/web/          React 18 + Vite SPA: citizen, counter, board, kiosk (BM/EN)
+apps/web/          React 18 + Vite SPA: citizen, counter, board, kiosk, in English and Bahasa Melayu (src/i18n)
 apps/worker/       Hono API on Workers: QueueDO (one per branch), RateLimitDO (memory only)
 packages/core/     Shared queue engine, ETA, validators, types (pure TypeScript)
 docs/              Plan, privacy, architecture, testing, limitations; docs/course is the Oct 2026 record

@@ -25,7 +25,7 @@ QueueLess is built so that a walk-in queue can run **without knowing who is in i
 
 The public board stream (SSE) contains only ticket numbers, counters and times. **Every viewer gets the same stream**, so the server cannot tell which ticket a phone is watching: the phone works out its own position locally ([`packages/core/src/status.ts`](../packages/core/src/status.ts)).
 
-Device-only settings, never sent to the server: the citizen's own ticket token (`localStorage`), the language choice and the theme choice (`ql.theme`: light, dark or system), and the officer session (`sessionStorage`).
+Device-only settings, never sent to the server: the citizen's own ticket token (`localStorage`), the language choice (`ql.locale`) and the theme choice (`ql.theme`: light, dark or system), and the officer session (`sessionStorage`).
 
 ## What the server cannot see
 

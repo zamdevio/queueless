@@ -20,7 +20,7 @@
 |---------|------|
 | `packages/core` (`@queueless/core`) | Pure TypeScript: types, demo branch config, queue engine (`applyAction`), ETA, citizen view model, validators, CSV. No I/O, so it is unit-tested directly. |
 | `apps/worker` | Hono routes, Durable Objects, crypto (PBKDF2, HMAC, SHA-256), sessions, rate limits, headers. |
-| `apps/web` | React 18 + Vite SPA with a small pushState router, SSE hook with backoff, BM/EN strings, WebAudio chime. |
+| `apps/web` | React 18 + Vite SPA with a small pushState router, SSE hook with backoff, typed EN/BM i18n catalogs, WebAudio chime. |
 
 ## API (`/api/branches/:branchId`)
 

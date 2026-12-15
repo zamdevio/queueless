@@ -7,7 +7,7 @@
 - Near-turn alert at 3 ahead (banner, sound, vibration) — change CR-01.
 - Full-screen call alert with the counter number; recall repeats it.
 - Officer dashboard: PIN sign-in, choose counter, Call next, Recall, Skip, No-show (after 2 recalls), Serve, requeue missed tickets.
-- Hall board: now serving at Counters 1–4, last 5 calls, next in line, join QR, BM · EN.
+- Hall board: now serving at Counters 1–4, last 5 calls, next in line, join QR, in English or Bahasa Melayu.
 - Assisted-join tablet for citizens without a phone.
 - Served screen with an exit-survey link (placeholder page; collects nothing).
 - Supervisor: daily summary CSV (counts only), paper-fallback switch.
