@@ -1,85 +1,56 @@
 import { DurableObject } from "cloudflare:workers";
 
+interface Window {
+  count: number;
+  resetAt: number;
+}
+
 /**
- * Per-IP rate limiter (login + join).
- * Keys: login:<ip> by default; pass ?key=join:<ip>:<queueId> via path prefix.
- *
- * API:
- *   GET  /check?ip=…&key=optional
- *   POST /fail?ip=…&key=optional
- *   POST /clear?ip=…&key=optional
+ * Fixed-window counters held in memory only. Keys are already HMAC pseudonyms (never raw IPs)
+ * and nothing is written to Durable Object storage, so there is nothing to retain or leak.
+ * Trade-off: if the object is evicted the counters reset early, which is acceptable for
+ * abuse mitigation and is documented in docs/privacy-and-security.md.
  */
-
-const WINDOW_MS = 60_000;
-const MAX_LOGIN_ATTEMPTS = 10;
-const MAX_JOIN_ATTEMPTS = 5;
-
 export class RateLimitDO extends DurableObject {
-  constructor(state: DurableObjectState, env: any) {
-    super(state, env);
+  private windows = new Map<string, Window>();
+
+  constructor(ctx: DurableObjectState, env: never) {
+    super(ctx, env);
+    // Older builds persisted per-IP hit lists. Purge anything left on disk.
+    ctx.blockConcurrencyWhile(async () => {
+      const existing = await ctx.storage.list({ limit: 1 });
+      if (existing.size > 0) await ctx.storage.deleteAll();
+    });
   }
 
-  private storageKey(ip: string, key?: string | null): string {
-    return `k:${key || `login:${ip}`}:ip:${ip}`;
-  }
-
-  private prune(hits: number[], now: number): number[] {
-    return hits.filter((t) => t > now - WINDOW_MS);
-  }
-
-  private async readHits(storageKey: string): Promise<number[]> {
-    const raw = await this.ctx.storage.get<string>(storageKey);
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private async writeHits(storageKey: string, hits: number[]): Promise<void> {
-    if (hits.length === 0) {
-      await this.ctx.storage.delete(storageKey);
-    } else {
-      await this.ctx.storage.put(storageKey, JSON.stringify(hits));
-    }
-  }
-
-  async fetch(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-    const ip = url.searchParams.get("ip") || "0.0.0.0";
-    const key = url.searchParams.get("key");
-    const path = url.pathname.replace(/\/+$/, "") || "/";
+  async hit(key: string, limit: number, windowMs: number): Promise<{ ok: boolean; retryAfterSec: number }> {
     const now = Date.now();
-    const storageKey = this.storageKey(ip, key);
-    const max = key && key.startsWith("join:") ? MAX_JOIN_ATTEMPTS : MAX_LOGIN_ATTEMPTS;
-
-    if (request.method === "GET" && (path === "/check" || path.endsWith("/check"))) {
-      const hits = this.prune(await this.readHits(storageKey), now);
-      const limited = hits.length >= max;
-      const retryAfterSec = limited
-        ? Math.max(Math.ceil((hits[0] + WINDOW_MS - now) / 1000), 1)
-        : 0;
-      return Response.json({
-        limited,
-        retryAfterSec,
-        remaining: Math.max(max - hits.length, 0),
-      });
+    if (this.windows.size > 5000) this.prune(now);
+    let w = this.windows.get(key);
+    if (!w || w.resetAt <= now) {
+      w = { count: 0, resetAt: now + windowMs };
+      this.windows.set(key, w);
     }
+    w.count++;
+    if (w.count > limit) return { ok: false, retryAfterSec: Math.max(1, Math.ceil((w.resetAt - now) / 1000)) };
+    return { ok: true, retryAfterSec: 0 };
+  }
 
-    if (request.method === "POST" && (path === "/fail" || path.endsWith("/fail"))) {
-      const hits = this.prune(await this.readHits(storageKey), now);
-      hits.push(now);
-      await this.writeHits(storageKey, hits);
-      return Response.json({ ok: true, count: hits.length });
-    }
+  /** Reads a counter without incrementing it (used to count failed PINs only). */
+  async peek(key: string, limit: number): Promise<{ ok: boolean; retryAfterSec: number }> {
+    const now = Date.now();
+    const w = this.windows.get(key);
+    if (!w || w.resetAt <= now || w.count < limit) return { ok: true, retryAfterSec: 0 };
+    return { ok: false, retryAfterSec: Math.max(1, Math.ceil((w.resetAt - now) / 1000)) };
+  }
 
-    if (request.method === "POST" && (path === "/clear" || path.endsWith("/clear"))) {
-      await this.writeHits(storageKey, []);
-      return Response.json({ ok: true });
-    }
+  /** Test/ops hook: how many live counters exist (no keys exposed). */
+  async size(): Promise<number> {
+    this.prune(Date.now());
+    return this.windows.size;
+  }
 
-    return Response.json({ error: `Unknown action ${request.method} ${path}` }, { status: 400 });
+  private prune(now: number): void {
+    for (const [k, w] of this.windows) if (w.resetAt <= now) this.windows.delete(k);
   }
 }

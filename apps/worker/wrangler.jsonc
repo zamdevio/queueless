@@ -1,32 +1,24 @@
 {
-	"name": "queueless",
-	"main": "src/index.ts",
-	"compatibility_date": "2024-11-01",
-	"compatibility_flags": ["nodejs_compat"],
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "QUEUE_DO",
-				"class_name": "QueueDO"
-			},
-			{
-				"name": "RATE_LIMIT_DO",
-				"class_name": "RateLimitDO"
-			}
-		]
-	},
-	"migrations": [
-		{
-			"tag": "v1",
-			"new_sqlite_classes": ["QueueDO"]
-		},
-		{
-			"tag": "v2",
-			"new_sqlite_classes": ["RateLimitDO"]
-		}
-	],
-	"vars": {
-		"ENVIRONMENT": "production",
-		"ALLOWED_ORIGINS": "http://localhost:5173,https://thequeueless.pages.dev"
-	}
+  // Name kept as-is: the API stays at https://queueless.zamdevio.workers.dev
+  "name": "queueless",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [
+      { "name": "QUEUE_DO", "class_name": "QueueDO" },
+      { "name": "RATE_LIMIT_DO", "class_name": "RateLimitDO" }
+    ]
+  },
+  // Existing migrations are unchanged; class names are the same.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["QueueDO"] },
+    { "tag": "v2", "new_sqlite_classes": ["RateLimitDO"] }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    // Exact origins only. Local dev origins are added in .dev.vars (see .dev.vars.example).
+    "ALLOWED_ORIGINS": "https://thequeueless.pages.dev"
+  }
 }

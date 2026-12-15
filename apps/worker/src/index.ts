@@ -1,94 +1,43 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import queueRoutes from "./routes/queue";
-import streamRoutes from "./routes/stream";
-import authRoutes from "./routes/auth";
 import { QueueDO } from "./do/QueueDO";
 import { RateLimitDO } from "./do/RateLimitDO";
-import type { Env } from "./lib/auth";
+import type { Env } from "./env";
+import { isAllowedOrigin, originGuard, parseAllowedOrigins, securityHeaders } from "./lib/http";
+import branchRoutes from "./routes/branch";
 
-export type WorkerEnv = Env;
+const app = new Hono<{ Bindings: Env }>();
 
-/**
- * Origins from wrangler.jsonc vars.ALLOWED_ORIGINS (comma-separated).
- * Default local SPA: http://localhost:5173
- * Subdomains of pages.dev / workers.dev hosts are allowed for hashed deploys.
- */
-function parseAllowedOrigins(env: WorkerEnv): Set<string> {
-  const raw = env.ALLOWED_ORIGINS ?? "http://localhost:5173";
-  return new Set(
-    raw
-      .split(",")
-      .map((s) => s.trim().replace(/\/+$/, ""))
-      .filter(Boolean)
-  );
-}
-
-function isAllowedOrigin(allowed: Set<string>, origin: string): boolean {
-  if (!origin) return false;
-  const clean = origin.replace(/\/+$/, "");
-  if (allowed.has(clean)) return true;
-  try {
-    const url = new URL(clean);
-    for (const a of allowed) {
-      try {
-        const au = new URL(a);
-        if (
-          url.protocol === au.protocol &&
-          (url.hostname === au.hostname || url.hostname.endsWith(`.${au.hostname}`))
-        ) {
-          if (au.hostname.includes("pages.dev") || au.hostname.includes("workers.dev")) {
-            return true;
-          }
-          if (url.hostname === au.hostname) return true;
-        }
-      } catch {
-        // skip invalid entry
-      }
-    }
-  } catch {
-    // skip invalid origin
-  }
-  return false;
-}
-
-const app = new Hono<{ Bindings: WorkerEnv }>();
-
-app.use("*", async (c, next) => {
-  const allowed = parseAllowedOrigins(c.env);
-  const corsMiddleware = cors({
-    origin: (o) => (isAllowedOrigin(allowed, o || "") ? o : null),
+app.use("*", securityHeaders);
+app.use("*", (c, next) =>
+  cors({
+    origin: (o) => (isAllowedOrigin(parseAllowedOrigins(c.env.ALLOWED_ORIGINS), o) ? o : null),
     allowMethods: ["GET", "POST", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Accept", "Authorization"],
-    exposeHeaders: ["Content-Type"],
-    credentials: true,
-    maxAge: 86400,
-  });
-  return corsMiddleware(c, next);
+    allowHeaders: ["Content-Type", "Authorization", "Last-Event-ID"],
+    credentials: false,
+    maxAge: 600,
+  })(c, next),
+);
+app.use("*", originGuard);
+app.use(
+  "/api/*",
+  bodyLimit({
+    maxSize: 2 * 1024,
+    onError: (c) => c.json({ error: "Request body too large.", code: "too_large" }, 413),
+  }),
+);
+
+app.get("/", (c) => c.json({ ok: true, service: "queueless" }));
+app.get("/health", (c) => c.json({ ok: true, service: "queueless" }));
+app.route("/api/branches", branchRoutes);
+
+app.notFound((c) => c.json({ error: "Not found.", code: "not_found" }, 404));
+app.onError((err, c) => {
+  // Log the error class and message only: never headers, IPs or bodies.
+  console.error("unhandled", err.name, err.message);
+  return c.json({ error: "Something went wrong. Please try again.", code: "internal" }, 500);
 });
 
-app.get("/", (c) =>
-  c.json({
-    ok: true,
-    service: "queueless",
-    environment: c.env.ENVIRONMENT ?? "unknown",
-  })
-);
-
-app.get("/health", (c) =>
-  c.json({
-    ok: true,
-    service: "queueless",
-    environment: c.env.ENVIRONMENT ?? "unknown",
-  })
-);
-
-app.route("/api/auth", authRoutes);
-app.route("/api/queue", queueRoutes);
-app.route("/api/queue", streamRoutes);
-
-export { QueueDO, RateLimitDO };
-export { app };
-export default {
-  fetch: app.fetch.bind(app),
-};
+export { app, QueueDO, RateLimitDO };
+export default { fetch: app.fetch } satisfies ExportedHandler<Env>;

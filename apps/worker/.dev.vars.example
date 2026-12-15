@@ -1,6 +1,15 @@
-# Local secrets — copy to .dev.vars and fill (do not commit .dev.vars)
-# Production: wrangler secret put OPERATOR_PIN   (from apps/worker)
+# Local only. Copy to .dev.vars (gitignored). Never commit real values.
+# Production secrets are set with `wrangler secret put <NAME>` from apps/worker.
 
-OPERATOR_PIN=
-# Optional HMAC key (falls back to PIN-derived key if unset)
-# SESSION_SECRET=
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+
+# Preferred: per-branch PBKDF2 hashes. Generate with:
+#   node maintainer/scripts/hash-pin.mjs dsc-demo 246810
+OPERATOR_PIN_HASHES={"dsc-demo":"pbkdf2-sha256:100000:...:..."}
+
+# Random 32+ byte strings (e.g. `openssl rand -base64 32`)
+SESSION_SECRET=
+RATE_LIMIT_SECRET=
+
+# Legacy fallback (plain single PIN). Still accepted so an old deployment keeps working.
+# OPERATOR_PIN=

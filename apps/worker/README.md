@@ -1,27 +1,23 @@
 # `@queueless/worker`
 
-Cloudflare Worker + Hono API for QueueLess.
-
-## Routes
-
-- `GET /` — service info
-- `GET /health` — liveness
-- `POST /api/auth/login` — PIN login (rate limited via `RateLimitDO`)
-- Queue routes under `/api/queue/:queueId/*`
+Cloudflare Worker (`queueless`) + Hono API for QueueLess. Routes are documented in [`../../docs/architecture/overview.md`](../../docs/architecture/overview.md).
 
 ## Bindings
 
 | Binding | Class | Role |
 |---------|-------|------|
-| `QUEUE_DO` | `QueueDO` | Live queue state + SSE |
-| `RATE_LIMIT_DO` | `RateLimitDO` | Per-IP login rate limit (10 fails / 60s) |
+| `QUEUE_DO` | `QueueDO` | One per branch: queue state, SSE, midnight expiry |
+| `RATE_LIMIT_DO` | `RateLimitDO` | In-memory rate limits keyed by daily HMAC IP pseudonyms |
 
-**No D1** — no external database. State is in Durable Objects.
+No D1 and no external database.
 
-## Config
-
-Secrets (not in wrangler.jsonc): copy `.dev.vars.example` → `.dev.vars` for local, or `wrangler secret put OPERATOR_PIN` for production.
+## Local
 
 ```bash
-pnpm --filter @queueless/worker dev
+cp .dev.vars.example .dev.vars
+node ../../maintainer/scripts/hash-pin.mjs dsc-demo 246810
+pnpm dev            # http://127.0.0.1:8787
+pnpm test           # Vitest integration tests (fake DO storage)
 ```
+
+Production secrets are set by the owner with `wrangler secret put`. Do not deploy from an agent.
