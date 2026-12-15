@@ -1,5 +1,6 @@
 {
-	"name": "thequeueless",
-	"pages_build_output_dir": "../dist",
-	"compatibility_date": "2024-11-01"
+  // Pages project name kept as-is: the site stays at https://thequeueless.pages.dev
+  "name": "thequeueless",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2024-11-01"
 }

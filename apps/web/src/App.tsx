@@ -1,75 +1,34 @@
-import { PwaProvider } from "./lib/pwa";
-import { AuthProvider } from "./lib/auth";
-import { Sidebar } from "./components/Sidebar";
-import { LandingView } from "./views/LandingView";
-import { StudentView } from "./views/StudentView";
-import { OperatorView } from "./views/OperatorView";
-import { DocsView } from "./views/DocsView";
+import { DEMO_BRANCH, getBranch, isBranchId } from "@queueless/core";
+import { usePath } from "./lib/router";
 import { BoardView } from "./views/BoardView";
-import { useState, useEffect } from "react";
-
-type View = "landing" | "student" | "operator" | "docs" | "board";
-type DocsPage = "guide" | "development" | "about";
-
-function parseLocation(): { view: View; queueId: string; docsPage: DocsPage } {
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  const student = path.match(/^\/student\/([^/]+)$/);
-  const operator = path.match(/^\/operator\/([^/]+)$/);
-  const docs = path.match(/^\/docs\/(guide|development|about)$/);
-  const board = path.match(/^\/board\/([^/]+)$/);
-  if (student) return { view: "student", queueId: student[1], docsPage: "guide" };
-  if (operator) return { view: "operator", queueId: operator[1], docsPage: "guide" };
-  if (board) return { view: "board", queueId: board[1], docsPage: "guide" };
-  if (docs) return { view: "docs", queueId: "main", docsPage: docs[1] as DocsPage };
-  return { view: "landing", queueId: "main", docsPage: "guide" };
-}
-
-function AppContent() {
-  const [{ view, queueId, docsPage }, setLocation] = useState(parseLocation);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-  useEffect(() => {
-    const onPop = () => setLocation(parseLocation());
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-
-  function navigateTo(nextView: View, nextQueueId: string, docsPage: DocsPage = "guide") {
-    let path = "/";
-    if (nextView === "student") path = `/student/${nextQueueId}`;
-    else if (nextView === "operator") path = `/operator/${nextQueueId}`;
-    else if (nextView === "board") path = `/board/${nextQueueId}`;
-    else if (nextView === "docs") path = `/docs/${docsPage}`;
-    window.history.pushState(null, "", path);
-    setLocation({ view: nextView, queueId: nextQueueId, docsPage });
-  }
-
-  return (
-    <div className={`app-shell ${sidebarCollapsed ? "shell-collapsed" : ""}`}>
-      <Sidebar
-        currentView={view}
-        docsPage={view === "docs" ? docsPage : undefined}
-        queueId={queueId}
-        onNavigate={navigateTo}
-        onCollapsedChange={setSidebarCollapsed}
-      />
-      <main className="main-content">
-        {view === "landing" && <LandingView onNavigate={navigateTo} />}
-        {view === "student" && <StudentView queueId={queueId} />}
-        {view === "operator" && <OperatorView queueId={queueId} />}
-        {view === "board" && <BoardView queueId={queueId} />}
-        {view === "docs" && <DocsView page={docsPage} />}
-      </main>
-    </div>
-  );
-}
+import { CounterView } from "./views/CounterView";
+import { HomeView } from "./views/HomeView";
+import { JoinView } from "./views/JoinView";
+import { KioskView } from "./views/KioskView";
+import { NotFoundView } from "./views/NotFoundView";
+import { PrivacyView } from "./views/PrivacyView";
+import { SurveyView } from "./views/SurveyView";
+import { TicketView } from "./views/TicketView";
 
 export function App() {
-  return (
-    <PwaProvider>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
-    </PwaProvider>
-  );
+  const path = usePath();
+  if (path === "/") return <HomeView branch={DEMO_BRANCH} />;
+  if (path === "/privacy") return <PrivacyView />;
+  if (path === "/survey") return <SurveyView />;
+
+  const m = path.match(/^\/b\/([^/]+)(?:\/(ticket|counter|board|kiosk))?$/);
+  const branch = m && isBranchId(m[1]) ? getBranch(m[1]) : undefined;
+  if (!m || !branch) return <NotFoundView />;
+  switch (m[2]) {
+    case "ticket":
+      return <TicketView branch={branch} />;
+    case "counter":
+      return <CounterView branch={branch} />;
+    case "board":
+      return <BoardView branch={branch} />;
+    case "kiosk":
+      return <KioskView branch={branch} />;
+    default:
+      return <JoinView branch={branch} />;
+  }
 }
