@@ -50,8 +50,16 @@ const browser = await chromium.launch({
   executablePath: CHROME,
   args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
 });
-const mobileOpts = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const desktopOpts = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
+// The journey runs in English: every context asks for en-US, so a machine set to another language
+// does not switch the UI to Bahasa Melayu. The language checks (L1) set their own locales.
+const mobileOpts = {
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+  locale: "en-US",
+};
+const desktopOpts = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" };
 const shot = (page, name, full = false) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: full });
 const settle = (ms = 600) => new Promise((r) => setTimeout(r, ms));
 
@@ -90,8 +98,8 @@ try {
   check(
     "AC1",
     "Join screen asks for no name, phone or IC number",
-    // The header theme switch is radio buttons; the check is about form fields that could take identity.
-    (await citizen.locator('input:not([name="ql-theme"]), textarea, select').count()) === 0,
+    // The header theme and language switches are radio buttons; the check is about fields that could take identity.
+    (await citizen.locator("main input, main textarea, main select").count()) === 0,
   );
   const t0 = Date.now();
   await citizen.locator("button.service", { hasText: "Licence & permit renewal" }).click();
@@ -125,7 +133,7 @@ try {
   for (const s of ["B", "B", "B", "C", "C"]) await seed(s);
 
   // Assisted-join tablet
-  const kiosk = await (await browser.newContext({ viewport: { width: 1024, height: 768 } })).newPage();
+  const kiosk = await (await browser.newContext({ viewport: { width: 1024, height: 768 }, locale: "en-US" })).newPage();
   await kiosk.goto(`${WEB}/b/${B}/kiosk`, { waitUntil: "networkidle" });
   await shot(kiosk, "kiosk-tablet");
   await kiosk.locator(".kiosk__btn", { hasText: "Payments" }).click();
@@ -327,6 +335,68 @@ try {
       `first=${first} after=${kept}`,
     );
     await ctx.close();
+  }
+
+  // L1: language. Browser default decides on a first visit (ms/id -> BM, otherwise EN), the flag
+  // switcher saves the choice in ql.locale, <html lang> follows, and the board follows the same rule.
+  {
+    const lang = (pg) => pg.evaluate(() => document.documentElement.lang);
+    const enCtx = await browser.newContext({ ...desktopOpts, locale: "en-US" });
+    const enPg = await enCtx.newPage();
+    await enPg.goto(`${WEB}/b/${B}`, { waitUntil: "domcontentloaded" });
+    await enPg.getByRole("heading", { name: "Choose your service" }).waitFor();
+    check(
+      "L1",
+      "First visit with an en-US browser shows English and sets html lang=en",
+      (await lang(enPg)) === "en" && (await enPg.evaluate(() => localStorage.getItem("ql.locale"))) === null,
+      `lang=${await lang(enPg)}`,
+    );
+
+    const msCtx = await browser.newContext({ ...mobileOpts, locale: "ms-MY" });
+    const msPg = await msCtx.newPage();
+    await msPg.goto(`${WEB}/b/${B}`, { waitUntil: "domcontentloaded" });
+    await msPg.getByRole("heading", { name: "Pilih perkhidmatan anda" }).waitFor();
+    const msBoard = await msCtx.newPage();
+    await msBoard.goto(`${WEB}/b/${B}/board`, { waitUntil: "domcontentloaded" });
+    await msBoard.locator(".board__sub", { hasText: "Sila tunggu nombor anda dipaparkan" }).waitFor();
+    check(
+      "L1",
+      "First visit with an ms-MY browser shows Bahasa Melayu on the join page and the board",
+      (await lang(msPg)) === "ms" && (await lang(msBoard)) === "ms",
+      `join=${await lang(msPg)} board=${await lang(msBoard)}`,
+    );
+
+    // Switch to English with the flag radio (keyboard: focus + Space), reload, and check it sticks.
+    await msPg.locator('.lang input[value="en"]').focus();
+    await msPg.keyboard.press("Space");
+    await msPg.getByRole("heading", { name: "Choose your service" }).waitFor();
+    await msPg.reload({ waitUntil: "domcontentloaded" });
+    await msPg.getByRole("heading", { name: "Choose your service" }).waitFor();
+    const saved = await msPg.evaluate(() => localStorage.getItem("ql.locale"));
+    await msBoard.reload({ waitUntil: "domcontentloaded" });
+    await msBoard.locator(".board__sub", { hasText: "Please wait for your number to be shown" }).waitFor();
+    check(
+      "L1",
+      "Flag switcher saves the choice (ql.locale); it survives a reload and applies to the board",
+      saved === "en" && (await lang(msPg)) === "en" && (await lang(msBoard)) === "en",
+      `saved=${saved} join=${await lang(msPg)} board=${await lang(msBoard)}`,
+    );
+    const bilingual = await msBoard.locator("body").innerText();
+    check(
+      "L1",
+      "Board shows one language at a time (no side-by-side BM · EN text)",
+      !/·\s*(Please|Last calls|Next in line|Scan|Counter)/.test(bilingual),
+    );
+    const flags = await msPg.locator(".topbar .lang svg.lang__flag").count();
+    const group = await msPg.locator(".topbar .lang legend").textContent();
+    check(
+      "L1",
+      "Header language switcher uses two flag icons with an accessible group label",
+      flags === 2 && Boolean(group),
+      `flags=${flags} label=${group}`,
+    );
+    await enCtx.close();
+    await msCtx.close();
   }
 
   // AC9 (storage part): no raw IP and no ticket token in local Durable Object storage.

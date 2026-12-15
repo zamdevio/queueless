@@ -40,12 +40,17 @@ const CRITERIA = [
   ["F3", "Paper fallback switch"],
   ["F4", "Assisted-join tablet"],
   ["U1", "Theme: system default on first visit, choice persisted on the device, applied before first paint"],
+  [
+    "L1",
+    "Language: EN/BM site-wide; saved choice (ql.locale), else browser language (ms/id = BM), else EN; flag switcher",
+  ],
 ];
 
 const rows = [];
 for (const [pkg, dir] of [
   ["core", "packages/core"],
   ["worker", "apps/worker"],
+  ["web", "apps/web"],
 ]) {
   const out = join(tmp, "vitest-" + pkg + ".json");
   const r = spawnSync(
@@ -67,7 +72,7 @@ for (const [pkg, dir] of [
       const tags = new Set([...name.matchAll(/\[([A-Z]+\d+)\]/g)].map((m) => m[1]));
       rows.push({
         tags,
-        layer: pkg === "core" ? "unit (core)" : "integration (worker)",
+        layer: pkg === "core" ? "unit (core)" : pkg === "web" ? "unit (web)" : "integration (worker)",
         name: t.title.replace(/\[[A-Z]+\d+\]\s*/g, ""),
         ok: t.status === "passed",
       });

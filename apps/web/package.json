@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "deploy": "pnpm build && wrangler pages deploy dist --project-name=thequeueless --commit-dirty"
+    "deploy": "pnpm build && wrangler pages deploy dist --project-name=thequeueless --commit-dirty",
+    "test": "vitest run"
   },
   "dependencies": {
     "@queueless/core": "workspace:*",
@@ -21,6 +22,7 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
     "typescript": "^5.8.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vitest": "^3.2.7"
   }
 }
