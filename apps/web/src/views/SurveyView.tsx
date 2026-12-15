@@ -1,19 +1,19 @@
 import { Shell } from "../components/Shell";
+import { useDocumentTitle, useI18n } from "../i18n";
 import { Link } from "../lib/router";
 
 /** Placeholder for the anonymous exit survey (plan outcome O5). The prototype does not collect answers. */
 export function SurveyView() {
+  const { t } = useI18n();
+  useDocumentTitle("title.survey");
   return (
     <Shell>
       <section className="panel narrow center">
-        <p className="eyebrow">Exit survey · Tinjauan</p>
-        <h1>How was your visit?</h1>
-        <p className="muted">
-          In the pilot this link opens the centre's anonymous exit survey (no name, phone or ticket number asked). The
-          prototype does not collect any answers.
-        </p>
+        <p className="eyebrow">{t("survey.eyebrow")}</p>
+        <h1>{t("survey.title")}</h1>
+        <p className="muted">{t("survey.body")}</p>
         <Link className="btn btn--primary" href="/">
-          Back to start
+          {t("survey.back")}
         </Link>
       </section>
     </Shell>

@@ -1,22 +1,24 @@
 import { type BranchConfig, type CitizenView, describeTicket } from "@queueless/core";
 import { useEffect, useRef, useState } from "react";
 import { LiveBadge, Notice, Shell } from "../components/Shell";
+import { useDocumentTitle, useI18n } from "../i18n";
 import { alertCitizen } from "../lib/alert";
 import { api } from "../lib/api";
+import { toUiError, type UiError } from "../lib/errors";
 import { etaText } from "../lib/format";
-import { useLang } from "../lib/i18n";
 import { Link, navigate } from "../lib/router";
 import { ticketStore } from "../lib/storage";
 import { useBoard } from "../lib/useBoard";
 
 export function TicketView({ branch }: { branch: BranchConfig }) {
-  const { t, svc, counter } = useLang();
+  const { t, svc, counter, branchName } = useI18n();
+  useDocumentTitle("title.ticket");
   // Plan AC8: the ticket is restored from the token kept on this phone after a reload.
   const [stored] = useState(() => ticketStore.get(branch.id));
   const { snapshot, status } = useBoard(branch.id);
   const [expired, setExpired] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const [leaveError, setLeaveError] = useState<UiError | null>(null);
   const [fallbackView, setFallbackView] = useState<CitizenView | null>(null);
   const [dismissedCall, setDismissedCall] = useState<string | null>(null);
   const alerted = useRef<{ near: boolean; call: string | null }>({ near: false, call: null });
@@ -64,20 +66,19 @@ export function TicketView({ branch }: { branch: BranchConfig }) {
     if (callKey && alerted.current.call !== callKey) {
       alerted.current.call = callKey;
       alertCitizen([400, 150, 400, 150, 400]);
-      document.title = `${stored?.number} → ${counterName}`;
-    } else if (!callKey) {
-      document.title = "QueueLess";
     }
-  }, [callKey, counterName, stored?.number]);
+    // While called, the tab title shows the ticket and counter; otherwise the page title.
+    document.title = callKey ? `${stored?.number} → ${counterName}` : t("title.ticket");
+  }, [callKey, counterName, stored?.number, t]);
 
   async function leave() {
-    if (!stored || !window.confirm(t("leaveConfirm", { n: stored.number }))) return;
+    if (!stored || !window.confirm(t("ticket.leaveConfirm", { n: stored.number }))) return;
     setLeaving(true);
     setLeaveError(null);
     try {
       await api.cancel(branch.id, stored.token);
     } catch (e) {
-      setLeaveError((e as Error).message);
+      setLeaveError(toUiError(e));
       setLeaving(false);
       return;
     }
@@ -97,68 +98,68 @@ export function TicketView({ branch }: { branch: BranchConfig }) {
       {view.state === "called" && dismissedCall !== callKey && (
         <div className="callout" role="alertdialog" aria-modal="true" aria-labelledby="callout-title">
           <p className="callout__label" id="callout-title">
-            {t("yourTurn")}
+            {t("ticket.yourTurn")}
           </p>
           <p className="callout__number">{stored.number}</p>
           <p className="callout__arrow" aria-hidden="true">
             ↓
           </p>
-          <p className="callout__counter">{t("goTo", { counter: counterName.replace(" ", "\u00a0") })}</p>
-          {view.recalls > 0 && <p className="callout__note">{t("recalled", { n: view.recalls })}</p>}
+          <p className="callout__counter">{t("ticket.goTo", { counter: counterName.replace(" ", "\u00a0") })}</p>
+          {view.recalls > 0 && <p className="callout__note">{t("ticket.recalled", { n: view.recalls })}</p>}
           <button type="button" className="btn btn--dark btn--xl" onClick={() => setDismissedCall(callKey)}>
-            {t("imGoing")}
+            {t("ticket.imGoing")}
           </button>
         </div>
       )}
 
       <div className="page-head">
         <div>
-          <p className="eyebrow">{branch.name}</p>
-          <h1>{t("yourTicket")}</h1>
+          <p className="eyebrow">{branchName(branch.id, branch.name)}</p>
+          <h1>{t("ticket.title")}</h1>
         </div>
         <LiveBadge status={status} />
       </div>
 
-      {snapshot?.fallback && <Notice kind="error">{t("fallback")}</Notice>}
+      {snapshot?.fallback && <Notice kind="error">{t("fallback.notice")}</Notice>}
       <div className="ticket-layout">
         <div className="ticket-layout__main">
           {nearTurn && view.state === "waiting" && (
             <div className="near" role="alert">
-              <b>{t("nearTitle")}</b>
-              <span>{t("nearBody", { n: view.ahead })}</span>
+              <b>{t("ticket.nearTitle")}</b>
+              <span>{t("ticket.nearBody", { count: view.ahead })}</span>
             </div>
           )}
 
           <article className={`ticket ticket--${expired ? "expired" : view.state}`} aria-live="polite">
             <p className="ticket__service">{service ? svc(service.id, service.name) : ""}</p>
             <p className="ticket__number">{stored.number}</p>
-            {expired ? <p className="ticket__headline">{t("expired")}</p> : <TicketStatus view={view} />}
+            {expired ? <p className="ticket__headline">{t("ticket.expired")}</p> : <TicketStatus view={view} />}
           </article>
         </div>
         <div className="ticket-layout__side">
-          {leaveError && <Notice kind="error">{leaveError}</Notice>}
+          {leaveError && <Notice kind="error">{t(leaveError.key, leaveError.vars)}</Notice>}
 
           <div className="stack">
             {view.state === "served" && (
               <Link className="btn btn--primary" href="/survey">
-                {t("survey")}
+                {t("ticket.survey")}
               </Link>
             )}
             {view.state === "waiting" && !expired && (
               <button type="button" className="btn btn--ghost" onClick={leave} disabled={leaving}>
-                {leaving ? t("leaving") : t("leave")}
+                {leaving ? t("ticket.leaving") : t("ticket.leave")}
               </button>
             )}
             {(expired || view.state === "served" || view.state === "cancelled") && (
               <button type="button" className="btn btn--ghost" onClick={newTicket}>
-                {t("newTicket")}
+                {t("ticket.newTicket")}
               </button>
             )}
             <Link className="btn btn--ghost" href={`/b/${branch.id}/board`}>
-              {t("seeBoard")}
+              {t("ticket.seeBoard")}
             </Link>
           </div>
-          <p className="muted small center">{t("keepOpen")}</p>
+          <p className="muted small center">{t("ticket.keepOpen")}</p>
         </div>
       </div>
     </Shell>
@@ -166,48 +167,50 @@ export function TicketView({ branch }: { branch: BranchConfig }) {
 }
 
 function TicketStatus({ view }: { view: CitizenView }) {
-  const { t, counter } = useLang();
+  const { t, counter, n } = useI18n();
   switch (view.state) {
     case "waiting":
       return (
         <dl className="ticket__stats">
           <div>
-            <dt>{t("position")}</dt>
-            <dd>{view.position}</dd>
+            <dt>{t("ticket.position")}</dt>
+            <dd>{n(view.position)}</dd>
           </div>
           <div>
-            <dt>{t("estWait")}</dt>
+            <dt>{t("ticket.estWait")}</dt>
             <dd>{etaText(t, view.etaSec, view.estimate)}</dd>
           </div>
           <div>
-            <dt>{t("nowServing")}</dt>
+            <dt>{t("ticket.nowServing")}</dt>
             <dd>{view.nowServing ?? "—"}</dd>
           </div>
           <p className="ticket__note">
-            {view.ahead === 0 ? t("nextNote") : t("ahead", { n: view.ahead, c: view.openCounters })}
+            {view.ahead === 0
+              ? t("ticket.nextNote")
+              : t("ticket.ahead", { n: n(view.ahead), count: view.openCounters })}
           </p>
         </dl>
       );
     case "called":
       return (
         <div className="ticket__called">
-          <p className="ticket__headline">{t("yourTurn")}</p>
-          <p className="ticket__counter">{t("goTo", { counter: counter(view.counterId) })}</p>
-          {view.recalls > 0 && <p className="ticket__note">{t("recalled", { n: view.recalls })}</p>}
+          <p className="ticket__headline">{t("ticket.yourTurn")}</p>
+          <p className="ticket__counter">{t("ticket.goTo", { counter: counter(view.counterId) })}</p>
+          {view.recalls > 0 && <p className="ticket__note">{t("ticket.recalled", { n: view.recalls })}</p>}
         </div>
       );
     case "served":
-      return <p className="ticket__headline">{t("served")}</p>;
+      return <p className="ticket__headline">{t("ticket.served")}</p>;
     case "no_show":
       return (
         <div>
-          <p className="ticket__headline">{t("missed")}</p>
-          <p className="ticket__note">{t("missedBody")}</p>
+          <p className="ticket__headline">{t("ticket.missed")}</p>
+          <p className="ticket__note">{t("ticket.missedBody")}</p>
         </div>
       );
     case "cancelled":
-      return <p className="ticket__headline">{t("left")}</p>;
+      return <p className="ticket__headline">{t("ticket.left")}</p>;
     default:
-      return <p className="ticket__note">{t("checking")}</p>;
+      return <p className="ticket__note">{t("ticket.checking")}</p>;
   }
 }

@@ -30,7 +30,7 @@ async function request<T>(path: string, init: RequestInit & { token?: string; js
       referrerPolicy: "no-referrer",
     });
   } catch {
-    throw new ApiError(0, "network", "Can't reach the queue service. Check your connection and try again.");
+    throw new ApiError(0, "network", "Can't reach the queue service.");
   }
   const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
   if (!res.ok) throw new ApiError(res.status, data.code ?? "error", data.error ?? `Request failed (${res.status}).`);
@@ -53,11 +53,19 @@ export const api = {
   login: (id: string, pin: string) =>
     request<{ token: string; expiresAt: number }>(`${b(id)}/operator/login`, { method: "POST", json: { pin } }),
   summaryCsv: async (id: string, token: string): Promise<string> => {
-    const res = await fetch(`${API_BASE}${b(id)}/operator/summary.csv`, {
-      headers: { Authorization: `Bearer ${token}` },
-      credentials: "omit",
-    });
-    if (!res.ok) throw new ApiError(res.status, "summary", "Could not download the summary.");
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}${b(id)}/operator/summary.csv`, {
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: "omit",
+      });
+    } catch {
+      throw new ApiError(0, "network", "Can't reach the queue service.");
+    }
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { code?: string };
+      throw new ApiError(res.status, data.code ?? "summary", "Could not download the summary.");
+    }
     return res.text();
   },
   act: (id: string, token: string, action: OperatorAction) =>

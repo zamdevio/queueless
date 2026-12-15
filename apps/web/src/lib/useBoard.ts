@@ -1,6 +1,7 @@
 import type { BoardSnapshot } from "@queueless/core";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { toUiError, type UiError } from "./errors";
 
 export type LiveStatus = "connecting" | "live" | "reconnecting";
 
@@ -12,7 +13,7 @@ export type LiveStatus = "connecting" | "live" | "reconnecting";
 export function useBoard(branchId: string) {
   const [snapshot, setSnapshot] = useState<BoardSnapshot | null>(null);
   const [status, setStatus] = useState<LiveStatus>("connecting");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UiError | null>(null);
   const latest = useRef<BoardSnapshot | null>(null);
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export function useBoard(branchId: string) {
     api
       .branch(branchId)
       .then((r) => accept(r.snapshot))
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => setError(toUiError(e)));
     connect();
 
     const onVisible = () => {

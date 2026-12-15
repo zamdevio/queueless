@@ -1,18 +1,20 @@
 import { type BranchConfig, estimateWaitSec, MIN_SAMPLES, openCountersFor } from "@queueless/core";
 import { useState } from "react";
 import { LiveBadge, Notice, Shell } from "../components/Shell";
+import { useDocumentTitle, useI18n } from "../i18n";
 import { api } from "../lib/api";
+import { toUiError, type UiError } from "../lib/errors";
 import { etaText } from "../lib/format";
-import { useLang } from "../lib/i18n";
 import { Link, navigate } from "../lib/router";
 import { ticketStore, todayIn } from "../lib/storage";
 import { useBoard } from "../lib/useBoard";
 
 export function JoinView({ branch }: { branch: BranchConfig }) {
-  const { t, svc, svcDesc } = useLang();
+  const { t, svc, svcDesc, branchName, n } = useI18n();
+  useDocumentTitle("title.join");
   const { snapshot, status, error } = useBoard(branch.id);
   const [busy, setBusy] = useState<string | null>(null);
-  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<UiError | null>(null);
   const existing = ticketStore.get(branch.id);
   const active = existing && existing.day === todayIn(branch.utcOffsetMinutes) ? existing : null;
   const fallback = snapshot?.fallback === true;
@@ -31,7 +33,7 @@ export function JoinView({ branch }: { branch: BranchConfig }) {
       });
       navigate(`/b/${branch.id}/ticket`);
     } catch (e) {
-      setJoinError((e as Error).message);
+      setJoinError(toUiError(e));
     } finally {
       setBusy(null);
     }
@@ -41,20 +43,21 @@ export function JoinView({ branch }: { branch: BranchConfig }) {
     <Shell>
       <div className="page-head">
         <div>
-          <p className="eyebrow">{branch.name}</p>
-          <h1>{t("chooseService")}</h1>
+          <p className="eyebrow">{branchName(branch.id, branch.name)}</p>
+          <h1>{t("join.title")}</h1>
         </div>
         <LiveBadge status={status} />
       </div>
 
-      {fallback && <Notice kind="error">{t("fallback")}</Notice>}
+      {fallback && <Notice kind="error">{t("fallback.notice")}</Notice>}
       {active && (
         <Notice kind="success">
-          {t("alreadyHave", { n: active.number })} <Link href={`/b/${branch.id}/ticket`}>{t("viewTicket")}</Link>
+          {t("join.alreadyHave", { n: active.number })}{" "}
+          <Link href={`/b/${branch.id}/ticket`}>{t("join.viewTicket")}</Link>
         </Notice>
       )}
-      {error && !snapshot && <Notice kind="error">{error}</Notice>}
-      {joinError && <Notice kind="error">{joinError}</Notice>}
+      {error && !snapshot && <Notice kind="error">{t(error.key, error.vars)}</Notice>}
+      {joinError && <Notice kind="error">{t(joinError.key, joinError.vars)}</Notice>}
 
       <ul className="services services--grid">
         {branch.services.map((s) => {
@@ -82,21 +85,21 @@ export function JoinView({ branch }: { branch: BranchConfig }) {
                   <span className="service__meta">
                     {snapshot ? (
                       <>
-                        <b>{waiting}</b> {t("waiting")} · {etaText(t, eta, (live?.samples ?? 0) < MIN_SAMPLES)}
+                        <b>{n(waiting)}</b> {t("join.waiting")} · {etaText(t, eta, (live?.samples ?? 0) < MIN_SAMPLES)}
                       </>
                     ) : (
-                      t("loading")
+                      t("join.loading")
                     )}
                   </span>
                 </span>
-                <span className="service__cta">{busy === s.id ? t("joining") : t("takeNumber")}</span>
+                <span className="service__cta">{busy === s.id ? t("join.joining") : t("join.takeNumber")}</span>
               </button>
             </li>
           );
         })}
       </ul>
 
-      <p className="muted small center">{t("privacyLine")}</p>
+      <p className="muted small center">{t("join.privacyLine")}</p>
     </Shell>
   );
 }

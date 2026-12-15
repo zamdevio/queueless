@@ -2,11 +2,14 @@ import type { BoardSnapshot, BranchConfig, CounterDef, OperatorAction } from "@q
 import { RECALLS_BEFORE_NO_SHOW } from "@queueless/core";
 import { type FormEvent, useEffect, useState } from "react";
 import { LiveBadge, Notice, Shell } from "../components/Shell";
+import { useDocumentTitle, useI18n } from "../i18n";
 import { ApiError, api } from "../lib/api";
+import { toUiError, type UiError } from "../lib/errors";
 import { type OperatorSession, operatorStore } from "../lib/storage";
 import { useBoard } from "../lib/useBoard";
 
 export function CounterView({ branch }: { branch: BranchConfig }) {
+  useDocumentTitle("title.counter");
   const [session, setSession] = useState<OperatorSession | null>(() => operatorStore.get(branch.id));
 
   function update(s: OperatorSession | null) {
@@ -46,9 +49,10 @@ export function CounterView({ branch }: { branch: BranchConfig }) {
 }
 
 function PinLogin({ branch, onSignedIn }: { branch: BranchConfig; onSignedIn: (s: OperatorSession) => void }) {
+  const { t, branchName } = useI18n();
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UiError | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -58,7 +62,7 @@ function PinLogin({ branch, onSignedIn }: { branch: BranchConfig; onSignedIn: (s
       const r = await api.login(branch.id, pin);
       onSignedIn({ token: r.token, expiresAt: r.expiresAt, counterId: null });
     } catch (err) {
-      setError((err as Error).message);
+      setError(toUiError(err));
       setPin("");
     } finally {
       setBusy(false);
@@ -68,12 +72,12 @@ function PinLogin({ branch, onSignedIn }: { branch: BranchConfig; onSignedIn: (s
   return (
     <Shell>
       <section className="panel narrow">
-        <p className="eyebrow">{branch.name}</p>
-        <h1>Counter staff sign-in</h1>
-        <p className="muted">Enter this branch's operator PIN. Sessions end after 4 hours or when you close the tab.</p>
+        <p className="eyebrow">{branchName(branch.id, branch.name)}</p>
+        <h1>{t("op.signInTitle")}</h1>
+        <p className="muted">{t("op.signInLead")}</p>
         <form onSubmit={submit} className="stack">
           <label className="field">
-            <span>Operator PIN</span>
+            <span>{t("op.pinLabel")}</span>
             <input
               type="password"
               inputMode="numeric"
@@ -87,11 +91,11 @@ function PinLogin({ branch, onSignedIn }: { branch: BranchConfig; onSignedIn: (s
             />
           </label>
           <span id="pin-help" className="muted small">
-            4 to 8 digits. After 10 wrong PINs in a minute, sign-in pauses briefly.
+            {t("op.pinHelp")}
           </span>
-          {error && <Notice kind="error">{error}</Notice>}
+          {error && <Notice kind="error">{t(error.key, error.vars)}</Notice>}
           <button className="btn btn--primary btn--lg" type="submit" disabled={busy || pin.length < 4}>
-            {busy ? "Checking…" : "Sign in"}
+            {busy ? t("op.checking") : t("op.signIn")}
           </button>
         </form>
       </section>
@@ -99,8 +103,15 @@ function PinLogin({ branch, onSignedIn }: { branch: BranchConfig; onSignedIn: (s
   );
 }
 
-function serviceNames(branch: BranchConfig, ids: string[]) {
-  return ids.map((id) => branch.services.find((s) => s.id === id)?.name ?? id).join(" · ");
+function useServiceNames(branch: BranchConfig) {
+  const { svc } = useI18n();
+  return (ids: string[]) =>
+    ids
+      .map((id) => {
+        const s = branch.services.find((x) => x.id === id);
+        return svc(id, s?.name ?? id);
+      })
+      .join(" · ");
 }
 
 function CounterPicker({
@@ -112,15 +123,17 @@ function CounterPicker({
   onPick: (id: number) => void;
   onSignOut: () => void;
 }) {
+  const { t, branchName, counter } = useI18n();
+  const serviceNames = useServiceNames(branch);
   return (
     <Shell>
       <div className="page-head">
         <div>
-          <p className="eyebrow">{branch.name}</p>
-          <h1>Which counter are you at?</h1>
+          <p className="eyebrow">{branchName(branch.id, branch.name)}</p>
+          <h1>{t("op.pickTitle")}</h1>
         </div>
         <button type="button" className="btn btn--ghost" onClick={onSignOut}>
-          Sign out
+          {t("op.signOut")}
         </button>
       </div>
       <ul className="services services--grid">
@@ -129,10 +142,10 @@ function CounterPicker({
             <button type="button" className="service" onClick={() => onPick(c.id)}>
               <span className="service__prefix">{c.id}</span>
               <span className="service__body">
-                <span className="service__name">{c.name}</span>
-                <span className="service__desc">{serviceNames(branch, c.services)}</span>
+                <span className="service__name">{counter(c.id)}</span>
+                <span className="service__desc">{serviceNames(c.services)}</span>
               </span>
-              <span className="service__cta">Use this counter</span>
+              <span className="service__cta">{t("op.useCounter")}</span>
             </button>
           </li>
         ))}
@@ -141,10 +154,7 @@ function CounterPicker({
   );
 }
 
-function since(ts: number, now: number) {
-  const m = Math.floor((now - ts) / 60_000);
-  return m < 1 ? "just now" : `${m} min ago`;
-}
+type Msg = { kind: "error" | "info" } & UiError;
 
 function Dashboard({
   branch,
@@ -159,19 +169,26 @@ function Dashboard({
   onSwitch: () => void;
   onSignOut: () => void;
 }) {
+  const { t, svc, branchName, counter: counterName, n, time } = useI18n();
+  const serviceNames = useServiceNames(branch);
   const { snapshot, status, error } = useBoard(branch.id);
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ kind: "error" | "info"; text: string } | null>(null);
+  const [message, setMessage] = useState<Msg | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 15_000);
-    return () => clearInterval(t);
+    const id = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(id);
   }, []);
+
+  const since = (ts: number) => {
+    const m = Math.floor((now - ts) / 60_000);
+    return m < 1 ? t("op.justNow") : t("op.minutesAgo", { count: m });
+  };
 
   const live = snapshot?.counters.find((c) => c.id === counter.id);
   const current = live?.current ?? null;
   const myServices = snapshot?.services.filter((s) => counter.services.includes(s.id)) ?? [];
-  const waitingTotal = myServices.reduce((n, s) => n + s.waiting.length, 0);
+  const waitingTotal = myServices.reduce((sum, s) => sum + s.waiting.length, 0);
   const missed = (snapshot?.recent ?? []).filter(
     (r) => r.outcome === "no_show" && counter.services.includes(r.serviceId),
   );
@@ -186,7 +203,7 @@ function Dashboard({
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setMessage({ kind: "error", text: (e as Error).message });
+      setMessage({ kind: "error", ...toUiError(e) });
     }
   }
 
@@ -196,13 +213,12 @@ function Dashboard({
     setMessage(null);
     try {
       const r = await api.act(branch.id, session.token, action);
-      if (action.type === "call_next" && !r.ticket)
-        setMessage({ kind: "info", text: "Nobody is waiting for this counter." });
+      if (action.type === "call_next" && !r.ticket) setMessage({ kind: "info", key: "op.nobodyForCounter" });
       else if (r.repeated && action.type === "call_next")
-        setMessage({ kind: "info", text: `${r.ticket?.number} is still being served. Finish it first.` });
+        setMessage({ kind: "info", key: "op.stillServing", vars: { n: r.ticket?.number ?? "" } });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return onSignOut();
-      setMessage({ kind: "error", text: (e as Error).message });
+      setMessage({ kind: "error", ...toUiError(e) });
     } finally {
       setBusy(null);
     }
@@ -212,9 +228,9 @@ function Dashboard({
     <Shell wide>
       <div className="page-head">
         <div>
-          <p className="eyebrow">{branch.name}</p>
-          <h1>{counter.name}</h1>
-          <p className="muted small">{serviceNames(branch, counter.services)}</p>
+          <p className="eyebrow">{branchName(branch.id, branch.name)}</p>
+          <h1>{counterName(counter.id)}</h1>
+          <p className="muted small">{serviceNames(counter.services)}</p>
         </div>
         <div className="row">
           <LiveBadge status={status} />
@@ -224,33 +240,34 @@ function Dashboard({
             onClick={() => run("open", { type: "set_open", counterId: counter.id, open: live?.open === false })}
             disabled={!live || busy !== null}
           >
-            {live?.open === false ? "Open counter" : "Pause counter"}
+            {live?.open === false ? t("op.openCounter") : t("op.pauseCounter")}
           </button>
           <button type="button" className="btn btn--ghost" onClick={onSwitch}>
-            Switch counter
+            {t("op.switchCounter")}
           </button>
           <button type="button" className="btn btn--ghost" onClick={onSignOut}>
-            Sign out
+            {t("op.signOut")}
           </button>
         </div>
       </div>
 
-      {error && !snapshot && <Notice kind="error">{error}</Notice>}
-      {message && <Notice kind={message.kind}>{message.text}</Notice>}
+      {error && !snapshot && <Notice kind="error">{t(error.key, error.vars)}</Notice>}
+      {message && <Notice kind={message.kind}>{t(message.key, message.vars)}</Notice>}
 
       <div className="dash">
         <section
           className={`panel serving ${current ? "serving--active" : ""}`}
           aria-live="polite"
-          aria-label="Current ticket"
+          aria-label={t("op.currentTicketLabel")}
         >
           {current ? (
             <>
-              <p className="eyebrow">Now serving</p>
+              <p className="eyebrow">{t("op.nowServing")}</p>
               <p className="serving__number">{current.number}</p>
               <p className="muted">
-                {branch.services.find((s) => s.id === current.serviceId)?.name} · called {since(current.calledAt, now)}
-                {current.recalls > 0 ? ` · recalled ${current.recalls}×` : ""}
+                {svc(current.serviceId, branch.services.find((s) => s.id === current.serviceId)?.name ?? "")} ·{" "}
+                {t("op.calledAgo", { ago: since(current.calledAt) })}
+                {current.recalls > 0 ? ` · ${t("op.recalledTimes", { n: current.recalls })}` : ""}
               </p>
               <div className="serving__actions">
                 <button
@@ -259,7 +276,7 @@ function Dashboard({
                   disabled={busy !== null}
                   onClick={() => run("complete", { type: "complete", counterId: counter.id, number: current.number })}
                 >
-                  {busy === "complete" ? "Saving…" : "Serve"}
+                  {busy === "complete" ? t("op.saving") : t("op.serve")}
                 </button>
                 <button
                   type="button"
@@ -267,16 +284,16 @@ function Dashboard({
                   disabled={busy !== null}
                   onClick={() => run("recall", { type: "recall", counterId: counter.id })}
                 >
-                  Recall
+                  {t("op.recall")}
                 </button>
                 <button
                   type="button"
                   className="btn btn--ghost btn--xl"
                   disabled={busy !== null}
                   onClick={() => run("skip", { type: "skip", counterId: counter.id, number: current.number })}
-                  title="Citizen stepped away: send to the back of the line"
+                  title={t("op.skipTitle")}
                 >
-                  Skip
+                  {t("op.skip")}
                 </button>
                 <button
                   type="button"
@@ -285,58 +302,63 @@ function Dashboard({
                   onClick={() => run("no_show", { type: "no_show", counterId: counter.id, number: current.number })}
                   aria-describedby="noshow-help"
                 >
-                  No-show
+                  {t("op.noShow")}
                 </button>
               </div>
               {current.recalls < RECALLS_BEFORE_NO_SHOW && (
                 <p className="muted small" id="noshow-help">
-                  No-show unlocks after {RECALLS_BEFORE_NO_SHOW} recalls ({current.recalls}/{RECALLS_BEFORE_NO_SHOW}).
+                  {t("op.noShowHelp", { n: RECALLS_BEFORE_NO_SHOW, done: current.recalls })}
                 </p>
               )}
             </>
           ) : (
             <>
-              <p className="eyebrow">{live?.open === false ? "Counter paused" : "Counter free"}</p>
+              <p className="eyebrow">{live?.open === false ? t("op.counterPaused") : t("op.counterFree")}</p>
               <p className="serving__number serving__number--idle">—</p>
-              <p className="muted">{waitingTotal} waiting for this counter</p>
+              <p className="muted">{t("op.waitingForCounter", { count: waitingTotal })}</p>
               <button
                 type="button"
                 className="btn btn--primary btn--xl"
                 disabled={busy !== null || live?.open === false || !snapshot}
                 onClick={() => run("call", { type: "call_next", counterId: counter.id })}
               >
-                {busy === "call" ? "Calling…" : "Call next"}
+                {busy === "call" ? t("op.calling") : t("op.callNext")}
               </button>
             </>
           )}
         </section>
 
-        <section className="panel" aria-label="Waiting">
-          <h2>Waiting for this counter</h2>
+        <section className="panel" aria-label={t("op.waitingLabel")}>
+          <h2>{t("op.waitingTitle")}</h2>
           {myServices.map((s) => (
             <div key={s.id} className="queue-line">
               <div className="queue-line__head">
                 <span className="pill">{s.prefix}</span>
-                <b>{s.name}</b>
+                <b>{svc(s.id, s.name)}</b>
                 <span className="muted small">
-                  {s.waiting.length} waiting · avg {Math.max(1, Math.round(s.avgServiceSec / 60))} min per citizen
+                  {t("op.queueMeta", {
+                    count: s.waiting.length,
+                    min: n(Math.max(1, Math.round(s.avgServiceSec / 60))),
+                  })}
                 </span>
               </div>
               <ol className="chips">
-                {s.waiting.slice(0, 10).map((n) => (
-                  <li key={n} className="chip">
-                    {n}
+                {s.waiting.slice(0, 10).map((num) => (
+                  <li key={num} className="chip">
+                    {num}
                   </li>
                 ))}
-                {s.waiting.length === 0 && <li className="muted small">Nobody waiting</li>}
-                {s.waiting.length > 10 && <li className="muted small">+{s.waiting.length - 10} more</li>}
+                {s.waiting.length === 0 && <li className="muted small">{t("op.nobodyWaiting")}</li>}
+                {s.waiting.length > 10 && (
+                  <li className="muted small">{t("op.more", { n: n(s.waiting.length - 10) })}</li>
+                )}
               </ol>
             </div>
           ))}
 
-          <h2>Missed calls</h2>
+          <h2>{t("op.missedTitle")}</h2>
           {missed.length === 0 ? (
-            <p className="muted small">No missed tickets.</p>
+            <p className="muted small">{t("op.noMissed")}</p>
           ) : (
             <ul className="missed">
               {missed.map((m) => (
@@ -348,7 +370,7 @@ function Dashboard({
                     disabled={busy !== null}
                     onClick={() => run(`requeue-${m.number}`, { type: "requeue", number: m.number })}
                   >
-                    Put back in line
+                    {t("op.requeue")}
                   </button>
                 </li>
               ))}
@@ -356,11 +378,11 @@ function Dashboard({
           )}
         </section>
       </div>
-      <section className="panel supervisor" aria-label="Supervisor tools">
-        <h2>Supervisor</h2>
+      <section className="panel supervisor" aria-label={t("op.supervisorLabel")}>
+        <h2>{t("op.supervisor")}</h2>
         <div className="row">
           <button type="button" className="btn btn--ghost" onClick={downloadSummary}>
-            Download daily summary (CSV)
+            {t("op.downloadSummary")}
           </button>
           <button
             type="button"
@@ -368,28 +390,20 @@ function Dashboard({
             disabled={!snapshot || busy !== null}
             onClick={() => run("fallback", { type: "set_fallback", on: !snapshot?.fallback })}
           >
-            {snapshot?.fallback ? "Resume digital queue" : "Switch hall to paper fallback"}
+            {snapshot?.fallback ? t("op.resumeDigital") : t("op.switchPaper")}
           </button>
         </div>
-        <p className="muted small">
-          The summary holds daily counts only (tickets, phone vs tablet, served, no-shows, average wait, ETA accuracy).
-          The fallback tells every phone, the tablet and the board to use paper numbers.
-        </p>
+        <p className="muted small">{t("op.supervisorNote")}</p>
       </section>
-      <p className="muted small">
-        Session ends at {new Date(session.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
-      </p>
+      <p className="muted small">{t("op.sessionEnds", { time: time(new Date(session.expiresAt)) })}</p>
       <BoardFootnote snapshot={snapshot} />
     </Shell>
   );
 }
 
 function BoardFootnote({ snapshot }: { snapshot: BoardSnapshot | null }) {
+  const { t, n } = useI18n();
   if (!snapshot) return null;
   const busy = snapshot.counters.filter((c) => c.current).length;
-  return (
-    <p className="muted small">
-      Branch today: {busy} of {snapshot.counters.length} counters serving · data resets at midnight.
-    </p>
-  );
+  return <p className="muted small">{t("op.branchToday", { busy: n(busy), count: snapshot.counters.length })}</p>;
 }

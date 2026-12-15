@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../i18n";
 import { setTheme, type ThemePref, useTheme } from "../lib/theme";
 
 const icon = (children: ReactNode) => (
@@ -18,10 +19,10 @@ const icon = (children: ReactNode) => (
   </svg>
 );
 
-const OPTIONS: { value: ThemePref; label: string; icon: ReactNode }[] = [
+const OPTIONS: { value: ThemePref; labelKey: "theme.light" | "theme.system" | "theme.dark"; icon: ReactNode }[] = [
   {
     value: "light",
-    label: "Light theme",
+    labelKey: "theme.light",
     icon: icon(
       <>
         <circle cx="12" cy="12" r="4" />
@@ -31,7 +32,7 @@ const OPTIONS: { value: ThemePref; label: string; icon: ReactNode }[] = [
   },
   {
     value: "system",
-    label: "System theme",
+    labelKey: "theme.system",
     icon: icon(
       <>
         <rect x="3" y="4" width="18" height="12" rx="2" />
@@ -41,7 +42,7 @@ const OPTIONS: { value: ThemePref; label: string; icon: ReactNode }[] = [
   },
   {
     value: "dark",
-    label: "Dark theme",
+    labelKey: "theme.dark",
     icon: icon(<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />),
   },
 ];
@@ -49,18 +50,19 @@ const OPTIONS: { value: ThemePref; label: string; icon: ReactNode }[] = [
 /** Three-way theme switch (light / system / dark). System is the default on a first visit. */
 export function ThemeToggle() {
   const pref = useTheme();
+  const { t } = useI18n();
   return (
     <fieldset className="theme">
-      <legend className="sr-only">Theme</legend>
+      <legend className="sr-only">{t("theme.label")}</legend>
       {OPTIONS.map((o) => (
-        <label key={o.value} className="theme__opt" title={o.label}>
+        <label key={o.value} className="theme__opt" title={t(o.labelKey)}>
           <input
             type="radio"
             name="ql-theme"
             value={o.value}
             checked={pref === o.value}
             onChange={() => setTheme(o.value)}
-            aria-label={o.label}
+            aria-label={t(o.labelKey)}
           />
           {o.icon}
         </label>
